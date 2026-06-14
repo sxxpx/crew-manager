@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>공연 크루 매니저</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --primary:#6366F1;--primary-hover:#4F46E5;--primary-light:#EEF2FF;
+  --success:#10B981;--success-light:#ECFDF5;
+  --warning:#F59E0B;--warning-light:#FFFBEB;
+  --danger:#EF4444;--danger-light:#FEF2F2;
+  --info:#3B82F6;--info-light:#EFF6FF;
+  --bg:#F8FAFC;--surface:#FFFFFF;--border:#E2E8F0;
+  --text:#0F172A;--text-s:#475569;--text-m:#94A3B8;
+  --sidebar-w:240px;--radius:12px;
+  --shadow:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.06);
+  --shadow-lg:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;}
+
+.sidebar{width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;}
+.sidebar-header{padding:20px;border-bottom:1px solid var(--border);}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:36px;height:36px;background:var(--primary);border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;flex-shrink:0;}
+.logo-name{font-size:14px;font-weight:700;}
+.logo-sub{font-size:11px;color:var(--text-m);}
+.sidebar-nav{flex:1;padding:8px;overflow-y:auto;}
+.nav-section{font-size:10px;font-weight:700;color:var(--text-m);text-transform:uppercase;letter-spacing:.06em;padding:8px 8px 3px;}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text-s);transition:all .12s;margin-bottom:1px;user-select:none;}
+.nav-item:hover{background:var(--bg);color:var(--text);}
+.nav-item.active{background:var(--primary-light);color:var(--primary);}
+.nav-icon{font-size:15px;width:18px;text-align:center;}
+.nav-badge{margin-left:auto;background:var(--danger);color:#fff;font-size:10px;font-weight:700;border-radius:9999px;padding:1px 6px;}
+.sidebar-foot{padding:12px 20px;border-top:1px solid var(--border);font-size:11px;color:var(--text-m);}
+
+.save-bar{background:#1E293B;color:#fff;padding:7px 20px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.save-dot{width:6px;height:6px;border-radius:50%;background:#10B981;display:inline-block;margin-right:5px;}
+
+.main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-height:100vh;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.topbar-title{font-size:16px;font-weight:700;}
+.content{padding:24px 28px;flex:1;}
+
+.card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);}
+.card-header{padding:16px 20px 0;display:flex;align-items:center;justify-content:space-between;}
+.card-title{font-size:13px;font-weight:600;}
+.card-body{padding:16px 20px;}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px;}
+.stat-card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:16px;}
+.stat-icon{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;margin-bottom:9px;}
+.stat-label{font-size:12px;color:var(--text-m);font-weight:500;}
+.stat-value{font-size:24px;font-weight:700;margin:2px 0;}
+.stat-sub{font-size:11px;color:var(--text-m);}
+
+.btn{display:inline-flex;align-items:center;gap:4px;padding:7px 14px;border-radius:7px;font-size:12px;font-weight:500;cursor:pointer;border:none;transition:all .12s;font-family:inherit;white-space:nowrap;}
+.btn-primary{background:var(--primary);color:#fff;}.btn-primary:hover{background:var(--primary-hover);}
+.btn-secondary{background:var(--bg);color:var(--text);border:1px solid var(--border);}.btn-secondary:hover{background:#EEF0F3;}
+.btn-danger{background:var(--danger);color:#fff;}.btn-danger:hover{background:#DC2626;}
+.btn-success{background:var(--success);color:#fff;}.btn-success:hover{background:#059669;}
+.btn-warning{background:var(--warning);color:#fff;}
+.btn-sm{padding:4px 9px;font-size:11px;}
+
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;}
+th{padding:8px 12px;text-align:left;font-size:11px;font-weight:600;color:var(--text-m);text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--border);background:var(--bg);white-space:nowrap;}
+td{padding:10px 12px;font-size:13px;border-bottom:1px solid var(--border);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:#FAFBFC;}
+
+.badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:9999px;font-size:11px;font-weight:500;}
+.badge-success{background:var(--success-light);color:#065F46;}
+.badge-warning{background:var(--warning-light);color:#92400E;}
+.badge-danger{background:var(--danger-light);color:#991B1B;}
+.badge-info{background:var(--info-light);color:#1E40AF;}
+.badge-gray{background:#F1F5F9;color:#475569;}
+.badge-purple{background:#F5F3FF;color:#6D28D9;}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;}
+.modal{background:var(--surface);border-radius:14px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-lg);}
+.modal-header{padding:20px 20px 0;display:flex;align-items:center;justify-content:space-between;}
+.modal-title{font-size:15px;font-weight:700;}
+.modal-close{background:none;border:none;cursor:pointer;font-size:17px;color:var(--text-m);padding:3px 5px;border-radius:5px;}
+.modal-close:hover{background:var(--bg);}
+.modal-body{padding:16px 20px;}
+.modal-footer{padding:0 20px 20px;display:flex;justify-content:flex-end;gap:7px;}
+
+.form-group{margin-bottom:13px;}
+.form-label{display:block;font-size:12px;font-weight:600;color:var(--text-s);margin-bottom:4px;}
+.form-control{width:100%;padding:8px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;color:var(--text);background:var(--surface);outline:none;font-family:inherit;transition:border-color .12s;}
+.form-control:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(99,102,241,.1);}
+textarea.form-control{resize:vertical;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+/* 민감 정보 블러 */
+.sensitive-blur{filter:blur(6px);user-select:none;pointer-events:none;display:inline-block;}
+.sensitive-unlock-btn{font-size:10px;color:var(--primary);cursor:pointer;background:var(--primary-light);padding:1px 6px;border-radius:4px;white-space:nowrap;}
+
+/* 근무 유형 뱃지 */
+.wt-badge{display:inline-flex;align-items:center;justify-content:center;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;user-select:none;min-width:50px;transition:filter .1s;}
+.wt-badge:hover{filter:brightness(.93);}
+.wt-fulltime{background:#EEF2FF;color:#4338CA;}
+.wt-halftime{background:#FFFBEB;color:#B45309;}
+.wt-loading{background:#ECFDF5;color:#047857;}
+.wt-unloading{background:#FFF7ED;color:#C2410C;}
+.wt-dayoff{background:#F1F5F9;color:#64748B;}
+
+/* 구역 뱃지 */
+.zone-badge{display:inline-flex;align-items:center;justify-content:center;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;min-width:50px;}
+.zone-upstage{background:#F5F3FF;color:#7C3AED;}
+.zone-downstage{background:#ECFEFF;color:#0E7490;}
+.zone-lift{background:#FEF2F2;color:#B91C1C;}
+.zone-none{background:#F1F5F9;color:#64748B;}
+.zone-assign-table{width:100%;border-collapse:collapse;}
+.zone-assign-table th,.zone-assign-table td{padding:5px 8px;}
+.zone-assign-table tbody tr:nth-child(even){background:#FAFBFC;}
+.zone-assign-table .zc{cursor:pointer;text-align:center;transition:filter .1s;}
+.zone-assign-table .zc:hover{filter:brightness(.92);}
+
+/* 도시 탭 */
+.city-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;}
+.city-tab{padding:6px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;border:1.5px solid var(--border);background:var(--surface);color:var(--text-s);transition:all .12s;}
+.city-tab:hover{border-color:var(--primary);color:var(--primary);}
+.city-tab.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.city-tab-sub{font-size:10px;opacity:.8;}
+
+/* 스케줄 테이블 */
+.sch-table th{text-align:center;min-width:62px;}
+.sch-table td{text-align:center;padding:6px 4px;}
+.sch-table .emp-cell{text-align:left;padding:6px 10px;min-width:88px;position:sticky;left:0;background:#fff;z-index:2;}
+.sch-table thead th:first-child{position:sticky;left:0;z-index:3;background:var(--bg);}
+
+/* 픽커 팝업 */
+.picker-popup{position:fixed;background:#fff;border:1px solid var(--border);border-radius:10px;padding:6px;z-index:500;box-shadow:var(--shadow-lg);min-width:115px;}
+.picker-item{padding:6px 10px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px;}
+.picker-item:hover{background:var(--bg);}
+
+/* 공연일 유형 */
+.day-type-perf{background:#FEF2F2;color:#B91C1C;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:700;}
+.day-type-perf2{background:#FFF1F2;color:#9F1239;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:700;}
+.day-type-rehearsal{background:#F5F3FF;color:#7C3AED;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:700;}
+.day-type-normal{background:#F1F5F9;color:#64748B;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:700;}
+
+.avatar{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0;}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.page-title{font-size:20px;font-weight:700;}
+.page-sub{font-size:12px;color:var(--text-m);margin-top:2px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.divider{border:none;border-top:1px solid var(--border);margin:14px 0;}
+.empty{text-align:center;padding:44px 24px;color:var(--text-m);}
+.empty-icon{font-size:40px;margin-bottom:9px;}
+.empty-title{font-size:14px;font-weight:600;color:var(--text-s);margin-bottom:4px;}
+.search-box{display:flex;align-items:center;gap:6px;background:var(--bg);border:1.5px solid var(--border);border-radius:7px;padding:5px 10px;}
+.search-box input{border:none;background:none;outline:none;font-size:13px;color:var(--text);width:180px;font-family:inherit;}
+.notice-item{padding:14px 20px;border-bottom:1px solid var(--border);}
+.notice-item:last-child{border-bottom:none;}
+.notice-item:hover{background:var(--bg);}
+.toast{position:fixed;bottom:22px;right:22px;background:#1E293B;color:#fff;padding:11px 16px;border-radius:9px;font-size:13px;box-shadow:var(--shadow-lg);z-index:600;transition:all .25s;display:flex;align-items:center;gap:7px;}
+.toast.hide{transform:translateY(70px);opacity:0;}
+input[type="checkbox"]{width:14px;height:14px;accent-color:var(--primary);cursor:pointer;}
+select.form-control{cursor:pointer;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">
+      <div class="logo-icon">🎭</div>
+      <div><div class="logo-name">공연 크루 매니저</div><div class="logo-sub">인력 관리 시스템</div></div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">메인</div>
+    <div class="nav-item active" onclick="navigate('dashboard')" id="nav-dashboard"><span class="nav-icon">📊</span>대시보드</div>
+    <div class="nav-section">인력 관리</div>
+    <div class="nav-item" onclick="navigate('crew')" id="nav-crew"><span class="nav-icon">👤</span>크루 관리</div>
+    <div class="nav-item" onclick="navigate('loadrot')" id="nav-loadrot"><span class="nav-icon">🔄</span>상하차 및 차량 배정</div>
+    <div class="nav-item" onclick="navigate('zones')" id="nav-zones"><span class="nav-icon">🗺️</span>구역 배정</div>
+    <div class="nav-item" onclick="navigate('citysch')" id="nav-citysch"><span class="nav-icon">📅</span>도시별 근무 현황</div>
+    <div class="nav-item" onclick="navigate('overview')" id="nav-overview"><span class="nav-icon">📈</span>총 근무 현황</div>
+    <div class="nav-section">기타</div>
+    <div class="nav-item" onclick="navigate('notices')" id="nav-notices"><span class="nav-icon">📢</span>공지사항<span class="nav-badge" id="notice-badge" style="display:none">0</span></div>
+  </nav>
+  <div class="sidebar-foot" style="display:flex;flex-direction:column;gap:6px;">
+    <span style="cursor:pointer;" onclick="showSettings()">⚙️ 프로젝트 설정</span>
+    <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:2px;">
+      <div style="display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;" onclick="toggleAdminInfo()">
+        <span>👤</span><span style="font-weight:600;color:var(--text);">관리자 : 박성현</span>
+      </div>
+      <div id="admin-info-panel" style="display:none;margin-top:5px;font-size:11px;color:var(--text-s);padding:5px 8px;background:var(--bg);border-radius:6px;">
+        📞 010-3318-8826
+      </div>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="save-bar">
+    <div><span class="save-dot"></span><span id="save-status">데이터 로드됨</span></div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+      <button id="lock-btn" class="btn btn-sm" style="background:#475569;color:#fff;border:none;" onclick="toggleLock()">🔒 잠금</button>
+      <span id="cloud-status" style="font-size:14px;cursor:pointer;padding:0 2px;" title="클라우드 상태" onclick="getCloudCfg().enabled?pullFromCloud():requireAuth(()=>_openSettingsModal())"></span>
+      <button class="btn btn-sm" style="background:#334155;color:#fff;border:none;" onclick="getCloudCfg().enabled?pushToCloud():exportData()" id="cloud-push-btn">💾 저장</button>
+      <button class="btn btn-sm" style="background:#334155;color:#fff;border:none;" onclick="getCloudCfg().enabled?pullFromCloud():document.getElementById('imp').click()" id="cloud-pull-btn">📂 불러오기</button>
+      <input type="file" id="imp" accept=".json" style="display:none" onchange="importData(event)">
+    </div>
+  </div>
+  <header class="topbar">
+    <div class="topbar-title" id="topbar-title">대시보드</div>
+    <div style="font-size:12px;color:var(--text-m);" id="topbar-date"></div>
+  </header>
+  <main class="content" id="app"></main>
+</div>
+
+<div id="modal-root"></div>
+<div class="toast hide" id="toast"></div>
+
+<script>
+// ── 투어 일정 ────────────────────────────────────────────────
+const TOUR = [
+  {week:1, city:'의정부', start:'2026-06-20', end:'2026-06-27', perfs:['2026-06-27']},
+  {week:2, city:'대구',   start:'2026-06-28', end:'2026-07-05', perfs:['2026-07-04','2026-07-05']},
+  {week:3, city:'인천',   start:'2026-07-06', end:'2026-07-11', perfs:['2026-07-11']},
+  {week:4, city:'과천',   start:'2026-07-12', end:'2026-07-18', perfs:['2026-07-17','2026-07-18']},
+  {week:5, city:'원주',   start:'2026-07-19', end:'2026-07-25', perfs:['2026-07-25']},
+  {week:6, city:'수원',   start:'2026-07-26', end:'2026-08-05', perfs:['2026-08-04','2026-08-05']},
+  {week:7, city:'광주',   start:'2026-08-03', end:'2026-08-08', perfs:['2026-08-08']},
+  {week:8, city:'부산',   start:'2026-08-09', end:'2026-08-16', perfs:['2026-08-15','2026-08-16']},
+  {week:9, city:'대전',   start:'2026-08-17', end:'2026-08-23', perfs:['2026-08-22','2026-08-23']},
+];
+
+// 구역 배정 날짜 (리허설 + 공연일들) - 각각 타입 포함
+function getZoneDays(stop) {
+  const sorted = [...stop.perfs].sort();
+  const days = [];
+  if (sorted.length > 0) {
+    const firstPerf = new Date(sorted[0] + 'T00:00:00');
+    firstPerf.setDate(firstPerf.getDate() - 1);
+    const rehearsal = fmtD(firstPerf);
+    if (rehearsal >= stop.start) days.push({date: rehearsal, type: 'rehearsal', showIdx: -1});
+  }
+  sorted.forEach((p, i) => days.push({date: p, type: 'performance', showIdx: i}));
+  return days;
+}
+
+function getTourStop(date) {
+  return TOUR.find(t => date >= t.start && date <= t.end) || null;
+}
+
+function getDayType(date) {
+  const stop = getTourStop(date);
+  if (!stop) return 'normal';
+  if (stop.perfs.includes(date)) return 'performance';
+  const zd = getZoneDays(stop);
+  if (zd.some(d => d.date === date && d.type === 'rehearsal')) return 'rehearsal';
+  return 'normal';
+}
+
+// ── 상수 ────────────────────────────────────────────────────
+const K = {crew:'abm_crew', daysch:'abm_ds', ludrot:'abm_lud', zones:'abm_zones', not:'abm_not', cfg:'abm_cfg', pay:'abm_pay', cloud:'abm_cloud', wnotice:'abm_wnotice', veh:'abm_veh'};
+const NOTICE_CATS=[...TOUR.map(t=>t.city),'기타','중요'];
+
+const WT = {
+  fulltime:  {label:'풀타임',   short:'풀타임', cls:'wt-fulltime'},
+  halftime:  {label:'하프타임', short:'하프',   cls:'wt-halftime'},
+  loading:   {label:'상차',     short:'상차',   cls:'wt-loading'},
+  unloading: {label:'하차',     short:'하차',   cls:'wt-unloading'},
+  dayoff:    {label:'휴무',     short:'휴무',   cls:'wt-dayoff'},
+};
+
+const ZONES = {
+  upstage:   {label:'상수',   fullLabel:'상수 (<b>정세민</b>)',   cls:'zone-upstage'},
+  downstage: {label:'하수',   fullLabel:'하수 (<b>박성현</b>)',   cls:'zone-downstage'},
+  lift:      {label:'리프트', fullLabel:'리프트 (<b>주영광</b>)', cls:'zone-lift'},
+  none:      {label:'미배정(오프)', fullLabel:'미배정(오프)', cls:'zone-none'},
+};
+
+const CAR_EMOJIS = ['🚗','🚙','🚕','🚌','🚐','🏎️','🚎','🚚','🚛','🚑'];
+const DAYS = ['일','월','화','수','목','금','토'];
+const COLORS = ['#6366F1','#10B981','#F59E0B','#EF4444','#8B5CF6','#EC4899','#06B6D4','#84CC16'];
+
+// ── 크루 정렬 유틸 ───────────────────────────────────────────
+function getRRNSortKey(rrn){
+  const d=(rrn||'').replace(/\D/g,'');
+  if(d.length<7)return'99999999';
+  const gen=parseInt(d[6]);
+  const century=(gen===3||gen===4)?'20':'19';
+  return century+d.slice(0,6); // YYYYMMDD
+}
+function getSortedCrew(allCrew){
+  const employees=allCrew.filter(c=>c.role==='employee').sort((a,b)=>(a.order??999)-(b.order??999));
+  const crewOnly=allCrew.filter(c=>c.role!=='employee').sort((a,b)=>{
+    if(a.order!=null&&b.order!=null)return a.order-b.order;
+    if(a.order!=null)return-1;if(b.order!=null)return 1;
+    return getRRNSortKey(a.rrn).localeCompare(getRRNSortKey(b.rrn));
+  });
+  return{employees,crewOnly};
+}
+function moveCrew(id,direction){
+  requireAuth(()=>{
+    let crew=load(K.crew);
+    const c=crew.find(x=>x.id===id);if(!c)return;
+    const isEmp=c.role==='employee';
+    const {employees,crewOnly}=getSortedCrew(crew);
+    const group=isEmp?employees:crewOnly;
+    const idx=group.findIndex(x=>x.id===id);
+    const swapIdx=direction==='up'?idx-1:idx+1;
+    if(swapIdx<0||swapIdx>=group.length)return;
+    [group[idx],group[swapIdx]]=[group[swapIdx],group[idx]];
+    group.forEach((g,i)=>{const ci=crew.findIndex(x=>x.id===g.id);if(ci>=0)crew[ci].order=i+1;});
+    save(K.crew,crew);renderCrew();
+  });
+}
+
+// ── 스토리지 ─────────────────────────────────────────────────
+function load(k){try{return JSON.parse(localStorage.getItem(k)||'[]');}catch{return[];}}
+function loadObj(k,def={}){try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(def));}catch{return def;}}
+function save(k,d){localStorage.setItem(k,JSON.stringify(d));markSaved();scheduleCloudPush();}
+function saveObj(k,d){localStorage.setItem(k,JSON.stringify(d));markSaved();}
+function uid(p){return p+'_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);}
+function markSaved(){const now=new Date();const el=document.getElementById('save-status');if(el)el.textContent=`저장: ${p2(now.getHours())}:${p2(now.getMinutes())}:${p2(now.getSeconds())}`;}
+function getSettings(){return loadObj(K.cfg,{adminPwd:'park0908s',budget:6500000,totalWeeks:9});}
+
+// ── 급여 데이터 ──────────────────────────────────────────────
+function getPayData(){return loadObj(K.pay,{});}
+function getPayAmount(empId){const d=getPayData();const cfg=getSettings();return d[empId]!==undefined?d[empId]:cfg.budget;}
+function setPayAmount(empId,amount){const d=getPayData();d[empId]=amount;saveObj(K.pay,d);}
+
+// ── 보안 ─────────────────────────────────────────────────────
+function isUnlocked(){return sessionStorage.getItem('abm_unlocked')==='1';}
+
+// 비밀번호 입력 커스텀 모달 (보기/숨기기 체크박스 포함)
+let _pwdCallback = null;
+function showPwdModal(title, onConfirm) {
+  _pwdCallback = onConfirm;
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `
+    <div class="modal-overlay" id="pwd-overlay">
+      <div class="modal" style="max-width:380px;">
+        <div class="modal-header">
+          <div class="modal-title">🔑 ${title}</div>
+          <button class="modal-close" onclick="_closePwdModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group" style="margin-bottom:8px;">
+            <label class="form-label">비밀번호</label>
+            <input class="form-control" type="password" id="pwd-input" placeholder="비밀번호 입력" autocomplete="current-password">
+          </div>
+          <label style="display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer;user-select:none;color:var(--text-s);">
+            <input type="checkbox" onchange="document.getElementById('pwd-input').type=this.checked?'text':'password'">
+            비밀번호 보기
+          </label>
+          <div id="pwd-err" style="font-size:12px;color:var(--danger);margin-top:8px;display:none;">비밀번호가 틀렸습니다.</div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="_closePwdModal()">취소</button>
+          <button class="btn btn-primary" onclick="_pwdSubmit()">확인</button>
+        </div>
+      </div>
+    </div>`;
+  setTimeout(()=>{
+    const inp=document.getElementById('pwd-input');
+    if(inp){inp.focus();inp.addEventListener('keydown',e=>{if(e.key==='Enter')_pwdSubmit();});}
+  },30);
+}
+function _closePwdModal(){_pwdCallback=null;document.getElementById('modal-root').innerHTML='';}
+function _pwdSubmit(){
+  const inp=document.getElementById('pwd-input');
+  const pwd=inp?inp.value:'';
+  if(_pwdCallback)_pwdCallback(pwd);
+}
+
+// 관리자 인증 필요 작업을 감싸는 헬퍼 — 이미 잠금 해제 상태면 바로 실행
+function requireAuth(fn) {
+  if (isUnlocked()) { fn(); return; }
+  showPwdModal('관리자 비밀번호', pwd => {
+    const cfg = getSettings();
+    if (pwd !== (cfg.adminPwd || 'park0908s')) {
+      const e=document.getElementById('pwd-err'); if(e)e.style.display='';
+      const inp=document.getElementById('pwd-input'); if(inp){inp.value='';inp.focus();}
+      return;
+    }
+    sessionStorage.setItem('abm_unlocked','1');
+    _closePwdModal(); updateLockBtn(); fn();
+  });
+}
+
+function toggleAdminInfo(){
+  const p=document.getElementById('admin-info-panel');
+  if(p)p.style.display=p.style.display==='none'?'block':'none';
+}
+
+function toggleLock(){
+  if(isUnlocked()){
+    sessionStorage.removeItem('abm_unlocked');
+    updateLockBtn(); navigate(currentPage); showToast('🔒 잠금됨');
+  } else {
+    showPwdModal('관리자 비밀번호', pwd => {
+      const cfg=getSettings();
+      if(pwd!==(cfg.adminPwd||'park0908s')){
+        const e=document.getElementById('pwd-err'); if(e)e.style.display='';
+        const inp=document.getElementById('pwd-input'); if(inp){inp.value='';inp.focus();}
+        return;
+      }
+      sessionStorage.setItem('abm_unlocked','1');
+      _closePwdModal(); updateLockBtn(); navigate(currentPage); showToast('🔓 잠금 해제됨');
+    });
+  }
+}
+
+function updateLockBtn(){
+  const btn=document.getElementById('lock-btn');
+  if(!btn)return;
+  if(isUnlocked()){btn.textContent='🔓 잠금 해제';btn.style.background='#D97706';}
+  else{btn.textContent='🔒 잠금';btn.style.background='#475569';}
+}
+
+// 민감 정보 렌더링
+function sensitiveHTML(value) {
+  if (isUnlocked()) return `<span>${value||'—'}</span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:5px;">
+    <span class="sensitive-blur">${value||'—'}</span>
+    <span class="sensitive-unlock-btn" onclick="toggleLock()">🔒 보기</span>
+  </span>`;
+}
+
+// 금액 전용 민감 렌더링 (클릭 시 잠금 해제)
+function sensitiveAmount(value) {
+  if (isUnlocked()) return `<span style="font-weight:700;color:var(--primary);">${fmtW(value)}</span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:5px;">
+    <span class="sensitive-blur" style="font-weight:700;">${fmtW(value)}</span>
+    <span class="sensitive-unlock-btn" onclick="toggleLock()">🔒</span>
+  </span>`;
+}
+
+// ── 클라우드 동기화 (JSONBin.io) ──────────────────────────────
+function getCloudCfg(){return loadObj(K.cloud,{enabled:false,binId:'',apiKey:'',interval:60});}
+
+function _buildSyncPayload(){
+  return{version:5,syncedAt:new Date().toISOString(),
+    crew:load(K.crew),daySchedules:load(K.daysch),loadRotation:load(K.ludrot),
+    zones:load(K.zones),notices:load(K.not),settings:getSettings(),pay:getPayData(),
+    wnotice:loadObj(K.wnotice,{}),vehicles:loadObj(K.veh,{})};
+}
+
+function _applyRemoteData(d){
+  if(d.crew)           localStorage.setItem(K.crew,   JSON.stringify(d.crew));
+  if(d.daySchedules)   localStorage.setItem(K.daysch, JSON.stringify(d.daySchedules));
+  if(d.loadRotation)   localStorage.setItem(K.ludrot, JSON.stringify(d.loadRotation));
+  if(d.zones)          localStorage.setItem(K.zones,  JSON.stringify(d.zones));
+  if(d.notices)        localStorage.setItem(K.not,    JSON.stringify(d.notices));
+  if(d.pay)            localStorage.setItem(K.pay,    JSON.stringify(d.pay));
+  if(d.wnotice)        localStorage.setItem(K.wnotice,JSON.stringify(d.wnotice));
+  if(d.vehicles)       localStorage.setItem(K.veh,   JSON.stringify(d.vehicles));
+  // settings: 비밀번호·급여 덮어쓰지 않음 (로컬 설정 우선)
+}
+
+let _pushTimer=null;
+function scheduleCloudPush(){
+  clearTimeout(_pushTimer);
+  _pushTimer=setTimeout(pushToCloud,2500);
+}
+
+async function pushToCloud(silent=false){
+  const cc=getCloudCfg();
+  if(!cc.enabled||!cc.binId||!cc.apiKey)return;
+  updateSyncStatus('uploading');
+  try{
+    const res=await fetch(`https://api.jsonbin.io/v3/b/${cc.binId}`,{
+      method:'PUT',
+      headers:{'Content-Type':'application/json','X-Access-Key':cc.apiKey,'X-Bin-Versioning':'false'},
+      body:JSON.stringify(_buildSyncPayload())
+    });
+    if(!res.ok)throw new Error(res.status);
+    updateSyncStatus('ok');
+    if(!silent)showToast('☁️ 업로드 완료');
+  }catch(e){
+    updateSyncStatus('err');
+    if(!silent)showToast('⚠️ 업로드 실패 ('+e.message+')',true);
+  }
+}
+
+async function pullFromCloud(silent=false){
+  const cc=getCloudCfg();
+  if(!cc.enabled||!cc.binId)return;
+  updateSyncStatus('downloading');
+  try{
+    const headers={'X-Access-Key':cc.apiKey};
+    const res=await fetch(`https://api.jsonbin.io/v3/b/${cc.binId}/latest`,{headers});
+    if(!res.ok)throw new Error(res.status);
+    const json=await res.json();
+    _applyRemoteData(json.record||json);
+    updateNoticeBadge();
+    updateSyncStatus('ok');
+    if(!silent){showToast('☁️ 최신 데이터 불러옴');navigate(currentPage);}
+    else navigate(currentPage);
+  }catch(e){
+    updateSyncStatus('err');
+    if(!silent)showToast('⚠️ 다운로드 실패 ('+e.message+')',true);
+  }
+}
+
+let _pollTimer=null;
+function startCloudPoll(){
+  clearInterval(_pollTimer);
+  const cc=getCloudCfg();
+  if(!cc.enabled||!cc.binId||!cc.apiKey)return;
+  const ms=Math.max((cc.interval||60)*1000, 30000);
+  _pollTimer=setInterval(()=>pullFromCloud(true), ms);
+}
+
+function updateSyncStatus(state){
+  const el=document.getElementById('cloud-status');
+  if(!el)return;
+  const map={ok:'☁️',uploading:'⬆️',downloading:'⬇️',err:'⚠️'};
+  el.textContent=map[state]||'☁️';
+  el.title={ok:'동기화됨',uploading:'업로드 중...',downloading:'다운로드 중...',err:'동기화 오류'}[state]||'';
+}
+
+// ── 내보내기/불러오기 ─────────────────────────────────────────
+function exportData(){
+  const data={version:4,exportedAt:new Date().toISOString(),
+    crew:load(K.crew),daySchedules:load(K.daysch),
+    loadRotation:load(K.ludrot),zones:load(K.zones),
+    notices:load(K.not),settings:getSettings(),pay:getPayData()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  const now=new Date();
+  a.href=URL.createObjectURL(blob);
+  a.download=`크루매니저_${now.getFullYear()}${p2(now.getMonth()+1)}${p2(now.getDate())}.json`;
+  a.click();showToast('💾 저장 완료!');
+}
+
+function importData(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const d=JSON.parse(ev.target.result);
+      if(!d.crew&&!d.employees)throw new Error('invalid');
+      if(!confirm('불러오면 현재 데이터가 대체됩니다.\n계속하시겠습니까?'))return;
+      localStorage.setItem(K.crew,JSON.stringify(d.crew||d.employees||[]));
+      localStorage.setItem(K.daysch,JSON.stringify(d.daySchedules||[]));
+      localStorage.setItem(K.ludrot,JSON.stringify(d.loadRotation||[]));
+      localStorage.setItem(K.zones,JSON.stringify(d.zones||[]));
+      localStorage.setItem(K.not,JSON.stringify(d.notices||[]));
+      if(d.settings)localStorage.setItem(K.cfg,JSON.stringify(d.settings));
+      if(d.pay)localStorage.setItem(K.pay,JSON.stringify(d.pay));
+      showToast('📂 불러오기 완료!');updateNoticeBadge();navigate(currentPage);
+    }catch{showToast('⚠️ 파일 오류',true);}
+  };
+  reader.readAsText(file);e.target.value='';
+}
+
+// ── 유틸 ─────────────────────────────────────────────────────
+function fmtD(d){return`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;}
+function p2(n){return String(n).padStart(2,'0');}
+function fmtKo(s){const d=new Date(s+'T00:00:00');return`${d.getMonth()+1}/${d.getDate()}`;}
+function fmtKoFull(s){const d=new Date(s+'T00:00:00');return`${d.getMonth()+1}월 ${d.getDate()}일`;}
+// MM.DD.요일 형식 (예: 06.27.토)
+function fmtDotDay(s){const d=new Date(s+'T00:00:00');return`${p2(d.getMonth()+1)}.${p2(d.getDate())}.${DAYS[d.getDay()]}`;}
+// 도시 일정 칩 HTML (스케줄·구역 공통) — flex 컨테이너 안에 삽입
+function getCityInfoChips(stop){
+  const s=fmtDotDay(stop.start), e=fmtDotDay(stop.end);
+  const dur=getCityDates(stop).length;
+  const showLabels=['1st Show','2nd Show','3rd Show'];
+  const showChips=stop.perfs.map((p,i)=>{
+    const bg=i===0?'#FEF2F2':'#FFF1F2'; const col=i===0?'#B91C1C':'#9F1239';
+    return`<span style="background:${bg};color:${col};padding:5px 13px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap;">🎭 ${showLabels[i]||i+1+'th Show'} : ${fmtDotDay(p)}</span>`;
+  }).join('');
+  return`<span style="background:#EFF6FF;color:#1D4ED8;padding:5px 13px;border-radius:8px;font-size:12px;font-weight:600;white-space:nowrap;">📅 ${s} ~ ${e}</span>
+    <span style="background:#EEF2FF;color:#4338CA;padding:5px 13px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap;">⏱️ ${dur}일</span>
+    ${showChips}`;
+}
+// 상하차 배정 레이블: 상차 = 현재도시, 하차 = 다음도시 (마지막은 창고)
+function getLudLabels(stopIdx){
+  const cur=TOUR[stopIdx].city;
+  const next=stopIdx<TOUR.length-1?TOUR[stopIdx+1].city:'창고';
+  return{loading:`${cur} 상차`, unloading:`${next} 하차`};
+}
+function fmtW(n){return Number(n).toLocaleString('ko-KR')+'원';}
+function color(i){return COLORS[((i%COLORS.length)+COLORS.length)%COLORS.length];}
+function initial(n){return n?n[0]:'?';}
+function getMonday(d){const r=new Date(d);const day=r.getDay();r.setDate(r.getDate()+(day===0?-6:1-day));return r;}
+function addDays(d,n){const r=new Date(d);r.setDate(r.getDate()+n);return r;}
+
+function getWorkType(empId,date){
+  const e=load(K.daysch).find(s=>s.empId===empId&&s.date===date);
+  const wt=e?e.workType:'dayoff';
+  return WT[wt]?wt:'dayoff';
+}
+function setWorkType(empId,date,workType){
+  let ds=load(K.daysch);
+  ds=ds.filter(s=>!(s.empId===empId&&s.date===date));
+  ds.push({id:uid('ds'),empId,date,workType});
+  save(K.daysch,ds);closePickerPopup();renderCitySchedule();
+}
+function getZone(empId,date){
+  const zd=load(K.zones).find(z=>z.date===date);
+  const zone=zd?(zd.assignments[empId]||'none'):'none';
+  return ZONES[zone]?zone:'none';
+}
+function countByType(empId,dates){
+  const c={fulltime:0,halftime:0,loading:0,unloading:0,dayoff:0};
+  dates.forEach(d=>{const wt=getWorkType(empId,d);if(c[wt]!==undefined)c[wt]++;});
+  return c;
+}
+function countWorkDays(empId,dates){
+  return dates.filter(d=>getWorkType(empId,d)!=='dayoff').length;
+}
+
+function getCityDates(stop){
+  const dates=[];
+  const s=new Date(stop.start+'T00:00:00'),e=new Date(stop.end+'T00:00:00');
+  for(let d=new Date(s);d<=e;d.setDate(d.getDate()+1))dates.push(fmtD(new Date(d)));
+  return dates;
+}
+
+function getTourAllDates(){
+  const first=new Date(TOUR[0].start+'T00:00:00');
+  const last=new Date(TOUR[TOUR.length-1].end+'T00:00:00');
+  const dates=[];
+  for(let d=new Date(first);d<=last;d.setDate(d.getDate()+1))dates.push(fmtD(new Date(d)));
+  return dates;
+}
+
+// ── 데모 데이터 ──────────────────────────────────────────────
+function seedDemo(){
+  if(load(K.crew).length>0)return;
+  const crew=[
+    {id:'emp_1',name:'김민준',phone:'010-1234-5678',rrn:'991010-1234567',bank:'국민 123-456-7890'},
+    {id:'emp_2',name:'이서연',phone:'010-2345-6789',rrn:'010215-2345678',bank:'신한 234-567-8901'},
+    {id:'emp_3',name:'박지훈',phone:'010-3456-7890',rrn:'000101-3456789',bank:'우리 345-678-9012'},
+    {id:'emp_4',name:'최유나',phone:'010-4567-8901',rrn:'011225-4567890',bank:'카카오 456-789-0123'},
+  ];
+  const ds=[];
+  const wk1Start=new Date(TOUR[0].start+'T00:00:00');
+  crew.forEach((c,ci)=>{
+    for(let d=0;d<8;d++){
+      const dt=addDays(wk1Start,d); const dtStr=fmtD(dt);
+      let wt='fulltime';
+      if(d%7===5||d%7===6) wt='dayoff';
+      else if(ci===1&&d===2) wt='halftime';
+      ds.push({id:uid('ds'),empId:c.id,date:dtStr,workType:wt});
+    }
+  });
+  const ludrot=[{weekStart:TOUR[0].start, loading:['emp_1','emp_3'], unloading:['emp_2','emp_4']}];
+  const wk1ZoneDays=getZoneDays(TOUR[0]);
+  const zoneData=wk1ZoneDays.map(({date})=>({date,assignments:{emp_1:'upstage',emp_2:'downstage',emp_3:'lift',emp_4:'upstage'},memo:''}));
+  const notices=[{id:'not_1',title:'투어 일정 공지',content:'총 9주 투어 일정입니다. 스케줄 확인 부탁드립니다. (의정부 → 대구 → 인천 → 과천 → 원주 → 수원 → 광주 → 부산 → 대전)',date:fmtD(new Date()),author:'관리자',pinned:true}];
+  localStorage.setItem(K.crew,JSON.stringify(crew));
+  localStorage.setItem(K.daysch,JSON.stringify(ds));
+  localStorage.setItem(K.ludrot,JSON.stringify(ludrot));
+  localStorage.setItem(K.zones,JSON.stringify(zoneData));
+  localStorage.setItem(K.not,JSON.stringify(notices));
+  saveObj(K.cfg,{adminPwd:'park0908s',budget:6500000,totalWeeks:9});
+}
+
+// ── 내비게이션 ───────────────────────────────────────────────
+let currentPage='dashboard';
+const PAGE_TITLES={dashboard:'대시보드',crew:'크루 관리',citysch:'도시별 근무 현황',loadrot:'상하차 및 차량 배정',zones:'구역 배정',overview:'총 근무 현황',notices:'공지사항'};
+
+function navigate(page){
+  if(typeof closePickerPopup==='function')closePickerPopup();
+  currentPage=page;
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  const el=document.getElementById('nav-'+page);if(el)el.classList.add('active');
+  document.getElementById('topbar-title').textContent=PAGE_TITLES[page]||page;
+  try{({dashboard:renderDashboard,crew:renderCrew,citysch:renderCitySchedule,loadrot:renderLoadRot,zones:renderZones,overview:renderOverview,notices:renderNotices}[page]||renderDashboard)();}
+  catch(e){console.error('페이지 렌더 오류:',e);document.getElementById('app').innerHTML=`<div style="padding:40px;text-align:center;color:var(--danger);"><div style="font-size:24px;margin-bottom:12px;">⚠️</div><div style="font-weight:700;margin-bottom:8px;">페이지를 불러오지 못했습니다</div><div style="font-size:12px;color:var(--text-m);">${e.message}</div></div>`;}
+}
+
+// ── 대시보드 ─────────────────────────────────────────────────
+function renderDashboard(){
+  const allCrew=load(K.crew), cfg=getSettings();
+  const {crewOnly:crew}=getSortedCrew(allCrew); // 직원 제외
+  const today=fmtD(new Date());
+  const stop=getTourStop(today);
+  const todayType=getDayType(today);
+  const todayWts=crew.map(c=>({c,wt:getWorkType(c.id,today)}));
+  const allDates=getTourAllDates();
+  const counts=crew.map(c=>{const ct=countByType(c.id,allDates);return{name:c.name,work:ct.fulltime+ct.halftime+ct.loading+ct.unloading};});
+  const maxC=Math.max(...counts.map(x=>x.work),0), minC=Math.min(...counts.map(x=>x.work),999);
+  const typeLabel={'performance':'🎭 공연일','rehearsal':'🎬 리허설','normal':''}[todayType]||'';
+  document.getElementById('app').innerHTML=`
+    <div class="page-header">
+      <div>
+        <div class="page-title">2026 PSY SUMMER SWAG_HANVIT ENTERPRISE</div>
+        <div class="page-sub">${fmtKoFull(today)} ${stop?`· <strong>${stop.city}</strong> ${stop.week}주차`:''} ${typeLabel?`· <span class="${todayType==='performance'?'day-type-perf':'day-type-rehearsal'}">${typeLabel}</span>`:''}</div>
+      </div>
+      <button class="btn btn-secondary" onclick="requireAuth(showSettings)">⚙️ 설정</button>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon" style="background:#EEF2FF;color:#6366F1;">👥</div><div class="stat-label">전체 크루</div><div class="stat-value">${crew.length}명</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:#ECFDF5;color:#10B981;">📋</div><div class="stat-label">오늘 근무</div><div class="stat-value">${todayWts.filter(x=>x.wt!=='dayoff').length}명</div><div class="stat-sub">휴무 ${todayWts.filter(x=>x.wt==='dayoff').length}명</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:#FFFBEB;color:#F59E0B;">🗓️</div><div class="stat-label">현재 도시</div><div class="stat-value" style="font-size:20px;">${stop?stop.city:'—'}</div><div class="stat-sub">${stop?`${stop.week}주차 / 9주`:'투어 외 기간'}</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:#FEF2F2;color:#EF4444;">💰</div><div class="stat-label">기본 급여 (세전)</div><div class="stat-value" style="font-size:18px;">${fmtW(cfg.budget)}</div></div>
+    </div>
+    <div class="grid-2" style="margin-bottom:18px;">
+      <div class="card">
+        <div class="card-header"><div class="card-title">오늘 근무 현황</div><button class="btn btn-sm btn-secondary" onclick="navigate('citysch')">근무 현황 →</button></div>
+        <div class="card-body" style="padding-top:12px;">
+          ${todayWts.length===0?'<div class="empty" style="padding:16px;">크루 없음</div>':
+            todayWts.map(({c,wt},i)=>`
+              <div style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--border);">
+                <div class="avatar" style="background:${color(i)}">${initial(c.name)}</div>
+                <div style="flex:1;font-weight:600;font-size:13px;">${c.name}</div>
+                <span class="wt-badge ${WT[wt].cls}">${WT[wt].label}</span>
+                ${(todayType==='performance'||todayType==='rehearsal')?`<span class="zone-badge ${ZONES[getZone(c.id,today)].cls}">${ZONES[getZone(c.id,today)].label}</span>`:''}
+              </div>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">투어 전체 일정</div></div>
+        <div class="card-body" style="padding-top:10px;">
+          ${TOUR.map(t=>{
+            const isNow=today>=t.start&&today<=t.end; const isPast=today>t.end;
+            return`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);">
+              <span style="font-weight:700;font-size:12px;color:var(--text-m);min-width:20px;">${t.week}주</span>
+              <span style="font-weight:${isNow?700:400};color:${isNow?'var(--primary)':isPast?'var(--text-m)':'var(--text)'};">${t.city}</span>
+              <span style="font-size:11px;color:var(--text-m);margin-left:auto;">${fmtKo(t.start)}~${fmtKo(t.end)}</span>
+              ${isNow?'<span class="badge badge-info">진행중</span>':isPast?'<span class="badge badge-gray">완료</span>':''}
+            </div>`;}).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">크루별 근무 균형</div><button class="btn btn-sm btn-secondary" onclick="navigate('overview')">상세 →</button></div>
+      <div class="card-body" style="padding-top:12px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;">
+          ${counts.map(({name,work})=>{
+            const pct=maxC>0?Math.round(work/maxC*100):0; const ok=maxC-minC<=3;
+            return`<div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;"><span style="font-weight:500;">${name}</span><span style="font-weight:700;color:${ok?'var(--success)':'var(--warning)'};">${work}일</span></div>
+              <div style="background:var(--bg);border-radius:4px;height:5px;"><div style="background:${ok?'var(--success)':'var(--warning)'};height:100%;width:${pct}%;border-radius:4px;"></div></div></div>`;}).join('')}
+        </div>
+        ${maxC-minC>3?`<div style="font-size:11px;color:var(--warning);margin-top:8px;">⚠️ 근무일 차이가 큽니다 (최대 ${maxC}일 / 최소 ${minC}일)</div>`:
+          `<div style="font-size:11px;color:var(--success);margin-top:8px;">✅ 근무일 균형 양호</div>`}
+      </div>
+    </div>`;
+}
+
+// ── 크루 관리 ────────────────────────────────────────────────
+function renderCrew(){
+  const crew=load(K.crew);
+  const unlocked=isUnlocked();
+  const {employees,crewOnly}=getSortedCrew(crew);
+
+  function crewRow(c,i,globalIdx,isEmployee){
+    const colSpan=unlocked?8:6;
+    const numLabel=isEmployee?`${globalIdx+1}`:`${globalIdx+1}<span style="color:#9CA3AF;font-size:10px;">(${i+1})</span>`;
+    const nameLabel=c.name==='주영광'?`${c.name}<span style="font-size:11px;color:#6D28D9;font-weight:700;margin-left:4px;">(팀장)</span>`:c.name;
+    return`<tr>
+      <td style="text-align:center;font-weight:700;color:var(--text-m);font-size:12px;">${numLabel}</td>
+      <td><div style="display:flex;align-items:center;gap:8px;">
+        <div class="avatar" style="background:${color(globalIdx)}">${initial(c.name)}</div>
+        <span style="font-weight:600;">${nameLabel}</span>
+        ${unlocked?`<span style="font-size:10px;padding:1px 6px;border-radius:4px;font-weight:700;${isEmployee?'background:#EDE9FE;color:#6D28D9;':'background:#ECFDF5;color:#065F46;'}">${isEmployee?'직원':'크루'}</span>`:''}
+      </div></td>
+      <td>${isEmployee?'<span style="color:var(--text-m);font-size:12px;">—</span>':(c.phone||'—')}</td>
+      <td>${isEmployee?'<span style="color:var(--text-m);font-size:12px;">—</span>':sensitiveHTML(c.rrn)}</td>
+      <td>${isEmployee?'<span style="color:var(--text-m);font-size:12px;">—</span>':sensitiveHTML(c.bank)}</td>
+      ${unlocked?`<td><div style="display:flex;gap:2px;flex-direction:column;">
+        <button class="btn btn-sm btn-secondary" style="padding:2px 7px;font-size:11px;line-height:1.2;" onclick="moveCrew('${c.id}','up')">▲</button>
+        <button class="btn btn-sm btn-secondary" style="padding:2px 7px;font-size:11px;line-height:1.2;" onclick="moveCrew('${c.id}','down')">▼</button>
+      </div></td>`:''}
+      <td><div style="display:flex;gap:4px;">
+        <button class="btn btn-sm btn-secondary" onclick="requireAuth(()=>crewModal('${c.id}'))">수정</button>
+        <button class="btn btn-sm btn-danger" onclick="requireAuth(()=>delCrew('${c.id}'))">삭제</button>
+      </div></td>
+    </tr>`;
+  }
+
+  const separatorColSpan=unlocked?8:6;
+  const empRows=employees.map((c,i)=>crewRow(c,i,i,true)).join('');
+  const crewRows=crewOnly.map((c,i)=>crewRow(c,i,employees.length+i,false)).join('');
+  const separator=(employees.length>0&&crewOnly.length>0)
+    ?`<tr><td colspan="${separatorColSpan}" style="padding:0;"><div style="height:3px;background:linear-gradient(90deg,#6366F1,#10B981);margin:4px 0;border-radius:2px;"></div></td></tr>`:'';
+
+  document.getElementById('app').innerHTML=`
+    <div class="page-header">
+      <div><div class="page-title">크루 관리</div><div class="page-sub">총 ${crew.length}명 (직원 ${employees.length}명 · 크루 ${crewOnly.length}명) · 민감 정보는 관리자 인증 후 확인 가능</div></div>
+      <button class="btn btn-primary" onclick="requireAuth(()=>crewModal())">+ 추가</button>
+    </div>
+    ${!unlocked?`
+    <div style="background:#FFFBEB;border:1.5px solid #FCD34D;border-radius:10px;padding:13px 18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:9px;"><span style="font-size:22px;">🔒</span>
+        <div><div style="font-size:13px;font-weight:700;color:#92400E;">민감 정보 잠금 상태</div>
+        <div style="font-size:12px;color:#B45309;margin-top:1px;">주민등록번호·계좌번호가 숨겨져 있습니다. 관리자만 해제할 수 있습니다.</div></div>
+      </div>
+      <button class="btn" style="background:#D97706;color:#fff;font-weight:700;" onclick="unlockAllSensitive()">🔓 전체 잠금 해제</button>
+    </div>`:`
+    <div style="background:#ECFDF5;border:1.5px solid #6EE7B7;border-radius:10px;padding:13px 18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:9px;"><span style="font-size:22px;">🔓</span>
+        <div><div style="font-size:13px;font-weight:700;color:#065F46;">민감 정보 열람 중 (관리자 인증됨)</div>
+        <div style="font-size:12px;color:#047857;margin-top:1px;">브라우저 탭을 닫으면 자동으로 잠깁니다.</div></div>
+      </div>
+      <button class="btn" style="background:#059669;color:#fff;font-weight:700;" onclick="lockAllSensitive()">🔒 전체 잠금</button>
+    </div>`}
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th style="text-align:center;width:36px;">번호</th>
+            <th>이름</th>
+            <th>전화번호</th><th>주민등록번호</th><th>계좌번호</th>
+            ${unlocked?'<th style="text-align:center;width:40px;">순서</th>':''}
+            <th>관리</th>
+          </tr></thead>
+          <tbody>
+            ${crew.length===0?`<tr><td colspan="${separatorColSpan}" style="text-align:center;padding:32px;color:var(--text-m);">추가된 크루가 없습니다</td></tr>`:
+              (empRows+separator+crewRows)}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+// 전화번호 자동 하이픈 (숫자만 입력 → XXX-XXXX-XXXX)
+function fmtPhoneInput(inp){
+  const v=inp.value.replace(/\D/g,'').slice(0,11);
+  if(v.length<=3)inp.value=v;
+  else if(v.length<=7)inp.value=v.slice(0,3)+'-'+v.slice(3);
+  else inp.value=v.slice(0,3)+'-'+v.slice(3,7)+'-'+v.slice(7);
+}
+// 주민등록번호 자동 하이픈 (숫자만 입력 → XXXXXX-XXXXXXX)
+function fmtRRNInput(inp){
+  const v=inp.value.replace(/\D/g,'').slice(0,13);
+  if(v.length<=6)inp.value=v;
+  else inp.value=v.slice(0,6)+'-'+v.slice(6);
+}
+
+function crewModal(id=null){
+  const crew=load(K.crew), c=id?crew.find(x=>x.id===id):null;
+  const role=c?.role||'crew';
+  modal(`
+    <div class="modal-header"><div class="modal-title">${c?'수정':'추가'}</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">이름 *</label><input class="form-control" id="f-name" value="${c?.name||''}" placeholder="홍길동"></div>
+        <div class="form-group"><label class="form-label">구분 *</label>
+          <div style="display:flex;gap:16px;padding:8px 0;">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;">
+              <input type="radio" name="f-role" value="crew" ${role==='crew'?'checked':''} onchange="toggleCrewFields()"> 크루
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;">
+              <input type="radio" name="f-role" value="employee" ${role==='employee'?'checked':''} onchange="toggleCrewFields()"> 직원
+            </label>
+          </div>
+        </div>
+      </div>
+      <div id="crew-fields" style="display:${role==='employee'?'none':''};">
+        <div class="form-group"><label class="form-label">전화번호</label><input class="form-control" id="f-phone" value="${c?.phone||''}" placeholder="010-0000-0000" oninput="fmtPhoneInput(this)" inputmode="numeric"></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">주민등록번호</label><input class="form-control" id="f-rrn" value="${c?.rrn||''}" placeholder="000000-0000000" oninput="fmtRRNInput(this)" inputmode="numeric"></div>
+          <div class="form-group"><label class="form-label">계좌번호</label><input class="form-control" id="f-bank" value="${c?.bank||''}" placeholder="은행명 계좌번호"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal()">취소</button><button class="btn btn-primary" onclick="saveCrew('${id||''}')">저장</button></div>`);
+}
+
+function toggleCrewFields(){
+  const role=document.querySelector('input[name="f-role"]:checked')?.value||'crew';
+  const el=document.getElementById('crew-fields');
+  if(el) el.style.display=role==='employee'?'none':'';
+}
+
+function saveCrew(id){
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){alert('이름을 입력해주세요.');return;}
+  const roleEl=document.querySelector('input[name="f-role"]:checked');
+  const role=roleEl?roleEl.value:'crew';
+  const crew=load(K.crew);
+  const data={name,role,
+    phone:role==='crew'?(document.getElementById('f-phone')?.value.trim()||''):'',
+    rrn:role==='crew'?(document.getElementById('f-rrn')?.value.trim()||''):'',
+    bank:role==='crew'?(document.getElementById('f-bank')?.value.trim()||''):'',
+  };
+  if(id){
+    const i=crew.findIndex(c=>c.id===id);
+    if(i>=0){
+      const prevRole=crew[i].role;
+      crew[i]={...crew[i],...data};
+      if(prevRole!==role) crew[i].order=undefined; // 역할 변경 시 순서 초기화
+    }
+  } else {
+    const sameRole=crew.filter(c=>(c.role||'crew')===role);
+    const maxOrder=sameRole.reduce((m,c)=>Math.max(m,c.order??0),0);
+    crew.push({id:uid('emp'),...data,order:role==='employee'?maxOrder+1:undefined});
+  }
+  save(K.crew,crew);closeModal();renderCrew();showToast('✅ 저장됨');
+}
+
+function delCrew(id){
+  if(!confirm('삭제하시겠습니까?'))return;
+  save(K.crew,load(K.crew).filter(c=>c.id!==id));
+  save(K.daysch,load(K.daysch).filter(s=>s.empId!==id));
+  renderCrew();
+}
+
+function unlockAllSensitive(){
+  if(isUnlocked()){renderCrew();return;}
+  requireAuth(()=>{renderCrew();showToast('🔓 전체 잠금 해제됨');});
+}
+function lockAllSensitive(){
+  if(!confirm('민감 정보를 다시 잠그시겠습니까?'))return;
+  sessionStorage.removeItem('abm_unlocked');updateLockBtn();renderCrew();showToast('🔒 전체 잠금됨');
+}
+
+// ── 도시별 스케줄 ─────────────────────────────────────────────
+let schCityIdx=0;
+
+function renderCitySchedule(){
+  const today=fmtD(new Date());
+  const {crewOnly:crew}=getSortedCrew(load(K.crew)); // 직원 제외
+  const stop=TOUR[schCityIdx];
+  const dates=getCityDates(stop);
+  const todayStr=today;
+
+  document.getElementById('app').innerHTML=`
+    <div class="page-header">
+      <div><div class="page-title">도시별 근무 현황</div><div class="page-sub">도시 탭 선택 후 셀 클릭으로 근무 유형 변경 (관리자 인증 필요)</div></div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        ${Object.entries(WT).map(([k,v])=>`<span class="wt-badge ${v.cls}" style="cursor:default;">${v.label}</span>`).join('')}
+      </div>
+    </div>
+    <div class="city-tabs">
+      ${TOUR.map((t,i)=>`<div class="city-tab ${i===schCityIdx?'active':''}" onclick="schCityIdx=${i};renderCitySchedule()">
+        <div>${t.city}</div><div class="city-tab-sub">${t.week}주차</div>
+      </div>`).join('')}
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 22px;margin-bottom:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <span style="font-size:17px;font-weight:700;">${stop.city} <span style="color:var(--text-m);font-size:13px;font-weight:400;">${stop.week}주차</span></span>
+        <button class="btn btn-sm btn-primary" onclick="requireAuth(()=>fillCityModal(${schCityIdx}))">📋 일괄 입력</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">${getCityInfoChips(stop)}</div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table class="sch-table">
+          <thead>
+            <tr>
+              <th style="text-align:left;">크루</th>
+              ${dates.map(ds=>{
+                const d=new Date(ds+'T00:00:00');
+                const dow=d.getDay(); const isT=ds===todayStr;
+                const type=getDayType(ds);
+                let dayTag='';
+                if(type==='rehearsal') dayTag='<div class="day-type-rehearsal" style="font-size:9px;padding:1px 4px;">🎬 Rehearsal</div>';
+                else if(type==='performance'){
+                  const si=stop.perfs.indexOf(ds);
+                  if(si===0) dayTag='<div class="day-type-perf" style="font-size:9px;padding:1px 4px;">🎭 1st Show</div>';
+                  else if(si===1) dayTag='<div class="day-type-perf2" style="font-size:9px;padding:1px 4px;">🎭 2nd Show</div>';
+                  else dayTag=`<div class="day-type-perf" style="font-size:9px;padding:1px 4px;">🎭 ${si+1}th Show</div>`;
+                }
+                return`<th style="${isT?'background:var(--primary-light);':''}">
+                  <div style="font-size:10px;color:${dow===0?'#EF4444':dow===6?'#3B82F6':'var(--text-m)'};">${DAYS[dow]}</div>
+                  <div style="font-size:13px;font-weight:700;color:${isT?'var(--primary)':'inherit'};">${d.getMonth()+1}/${d.getDate()}</div>
+                  ${dayTag}
+                </th>`;}).join('')}
+              <th style="text-align:center;">합</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${crew.length===0?`<tr><td colspan="${dates.length+2}" style="text-align:center;padding:30px;color:var(--text-m);">크루를 먼저 추가해주세요</td></tr>`:
+              crew.map((c,i)=>{
+                let wCnt=0;
+                const cells=dates.map(ds=>{
+                  const wt=getWorkType(c.id,ds); if(wt!=='dayoff')wCnt++;
+                  const type=getDayType(ds);
+                  const zone=type!=='normal'?getZone(c.id,ds):'none';
+                  return`<td onclick="requireAuth(()=>showWTPicker('${c.id}','${ds}',event))" style="cursor:pointer;" title="클릭하여 변경">
+                    <span class="wt-badge ${WT[wt].cls}">${WT[wt].short}</span>
+                    ${zone!=='none'?`<br><span class="zone-badge ${ZONES[zone].cls}" style="font-size:9px;margin-top:2px;">${ZONES[zone].label}</span>`:''}
+                  </td>`;}).join('');
+                return`<tr>
+                  <td class="emp-cell"><div style="display:flex;align-items:center;gap:6px;"><div class="avatar" style="background:${color(i)}">${initial(c.name)}</div><span style="font-weight:600;font-size:13px;">${c.name}</span></div></td>
+                  ${cells}
+                  <td style="text-align:center;font-weight:700;">${wCnt}/${dates.length}</td>
+                </tr>`;}).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function fillCityModal(stopIdx){
+  const {crewOnly:crew}=getSortedCrew(load(K.crew)); const stop=TOUR[stopIdx];
+  modal(`
+    <div class="modal-header"><div class="modal-title">${stop.city} 일괄 입력</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text-s);margin-bottom:12px;">${stop.city} 전체 기간(${fmtKo(stop.start)}~${fmtKo(stop.end)})을 한 가지 근무 유형으로 설정합니다.</p>
+      ${crew.map(c=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);">
+        <span style="font-weight:600;font-size:13px;min-width:55px;">${c.name}</span>
+        <select class="form-control" id="fw-${c.id}">${Object.entries(WT).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</select>
+      </div>`).join('')}
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+      <button class="btn btn-primary" onclick="applyFillCity(${stopIdx})">적용</button>
+    </div>`,480);
+}
+
+function applyFillCity(stopIdx){
+  const crew=load(K.crew); const stop=TOUR[stopIdx]; const dates=getCityDates(stop);
+  let ds=load(K.daysch);
+  crew.forEach(c=>{
+    const wt=document.getElementById('fw-'+c.id)?.value||'dayoff';
+    dates.forEach(date=>{
+      ds=ds.filter(s=>!(s.empId===c.id&&s.date===date));
+      ds.push({id:uid('ds'),empId:c.id,date,workType:wt});
+    });
+  });
+  save(K.daysch,ds);closeModal();renderCitySchedule();showToast('✅ 일괄 적용됨');
+}
+
+// 픽커 팝업 — requireAuth 호출 시 이미 인증된 상태
+let pickerCleanup=null;
+function showWTPicker(empId,date,event){
+  closePickerPopup();event.stopPropagation();
+  const rect=event.currentTarget.getBoundingClientRect();
+  const crew=load(K.crew); const c=crew.find(x=>x.id===empId);
+  const cur=getWorkType(empId,date);
+  const div=document.createElement('div');
+  div.id='wt-picker';div.className='picker-popup';
+  let top=rect.bottom+4, left=rect.left;
+  if(top+210>window.innerHeight)top=rect.top-210;
+  if(left+130>window.innerWidth)left=window.innerWidth-135;
+  div.style.cssText=`top:${top}px;left:${left}px;`;
+  div.innerHTML=`<div style="font-size:11px;color:var(--text-m);padding:2px 6px 5px;border-bottom:1px solid var(--border);margin-bottom:3px;">${c?.name||''} · ${date}</div>`+
+    Object.entries(WT).map(([k,v])=>`<div class="picker-item" onclick="setWorkType('${empId}','${date}','${k}')">
+      <span class="wt-badge ${v.cls}" style="min-width:54px;">${v.label}</span>${cur===k?' ✓':''}
+    </div>`).join('');
+  document.body.appendChild(div);
+  pickerCleanup=ev=>{if(!div.contains(ev.target))closePickerPopup();};
+  setTimeout(()=>document.addEventListener('click',pickerCleanup),0);
+}
+function closePickerPopup(){
+  const p=document.getElementById('wt-picker');if(p)p.remove();
+  if(pickerCleanup){document.removeEventListener('click',pickerCleanup);pickerCleanup=null;}
+}
+
+// ── 상하차 및 차량 배정 ──────────────────────────────────────
+let ludStopIdx=0;
+function renderLoadRot(){
+  const allCrew=load(K.crew); const allRecs=load(K.ludrot);
+  const {employees,crewOnly}=getSortedCrew(allCrew);
+  const sortedAll=[...employees,...crewOnly]; // 크루 관리 순서 통일
+  const totals={};
+  crewOnly.forEach(c=>{totals[c.id]={loading:0,unloading:0};});
+  TOUR.forEach(t=>{
+    const r=allRecs.find(x=>x.weekStart===t.start)||{loading:[],unloading:[]};
+    crewOnly.forEach(c=>{
+      if(r.loading.includes(c.id))totals[c.id].loading++;
+      else if(r.unloading.includes(c.id))totals[c.id].unloading++;
+    });
+  });
+  const stop=TOUR[ludStopIdx];
+  const rec=allRecs.find(r=>r.weekStart===stop.start)||{weekStart:stop.start,loading:[],unloading:[]};
+  const defLoadDate=stop.start;
+  const defUnloadDate=ludStopIdx<TOUR.length-1?TOUR[ludStopIdx+1].start:stop.end;
+  const loadDate=rec.loadingDate||defLoadDate;
+  const unloadDate=rec.unloadingDate||defUnloadDate;
+  const unassigned=sortedAll.filter(c=>!rec.loading.includes(c.id)&&!rec.unloading.includes(c.id));
+  const lbl=getLudLabels(ludStopIdx);
+  const vehDefs=getVehDefs();
+  const vehMembers=getVehMembers(stop.start);
+
+  // 상차 날짜: 도시 전체 날짜 + 마지막 공연 다음날
+  const stopDates=getCityDates(stop);
+  const lastPerf=stop.perfs[stop.perfs.length-1];
+  const dayAfterLastPerf=(()=>{const d=new Date(lastPerf+'T00:00:00');d.setDate(d.getDate()+1);return fmtD(d);})();
+  const loadDates=[...new Set([...stopDates,dayAfterLastPerf])].sort();
+  // 하차 날짜: 다음 도시 날짜 또는 현재 도시 마지막날
+  const unloadCityDates=ludStopIdx<TOUR.length-1?getCityDates(TOUR[ludStopIdx+1]):[stop.end];
+  const isFirstStop=ludStopIdx===0;
+
+  document.getElementById('app').innerHTML=`
+    <div class="page-header">
+      <div><div class="page-title">상하차 및 차량 배정</div><div class="page-sub">도시별 상차·하차 담당자 및 이동 차량 지정 (관리자 인증 필요)</div></div>
+    </div>
+    <div class="city-tabs">
+      ${TOUR.map((t,i)=>`<div class="city-tab ${i===ludStopIdx?'active':''}" onclick="ludStopIdx=${i};renderLoadRot()">
+        <div>${t.city}</div><div class="city-tab-sub">${t.week}주차</div>
+      </div>`).join('')}
+    </div>
+    <div class="grid-2" style="margin-bottom:18px;">
+      <div class="card">
+        <div class="card-header" style="color:#047857;">
+          <div>
+            <div class="card-title">📦 ${lbl.loading}</div>
+            <div style="display:flex;align-items:center;gap:6px;margin-top:6px;">
+              <span style="font-size:11px;color:var(--text-m);">날짜</span>
+              <select class="form-control" style="font-size:12px;padding:3px 6px;width:auto;" onchange="requireAuth(()=>saveLudDate('loading',${ludStopIdx},this.value))">
+                ${loadDates.map(d=>`<option value="${d}" ${d===loadDate?'selected':''}>${fmtDotDay(d)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-sm btn-secondary" onclick="requireAuth(()=>editLud('loading',${ludStopIdx}))">편집</button>
+        </div>
+        <div class="card-body" style="padding-top:12px;">
+          ${rec.loading.length===0?'<div style="color:var(--text-m);font-size:13px;text-align:center;padding:12px;">미배정</div>':
+            sortedAll.filter(c=>rec.loading.includes(c.id)).map(c=>{const gi=sortedAll.findIndex(x=>x.id===c.id);return`
+              <div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);">
+                <div class="avatar" style="background:${color(gi)}">${initial(c.name)}</div>
+                <span style="font-weight:600;font-size:13px;">${c.name}</span>
+                <span class="wt-badge wt-loading" style="margin-left:auto;">${lbl.loading}</span>
+              </div>`;}).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header" style="color:#C2410C;">
+          <div>
+            <div class="card-title">📤 ${lbl.unloading}</div>
+            <div style="display:flex;align-items:center;gap:6px;margin-top:6px;">
+              <span style="font-size:11px;color:var(--text-m);">날짜</span>
+              <select class="form-control" style="font-size:12px;padding:3px 6px;width:auto;" onchange="requireAuth(()=>saveLudDate('unloading',${ludStopIdx},this.value))">
+                ${unloadCityDates.map(d=>`<option value="${d}" ${d===unloadDate?'selected':''}>${fmtDotDay(d)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-sm btn-secondary" onclick="requireAuth(()=>editLud('unloading',${ludStopIdx}))">편집</button>
+        </div>
+        <div class="card-body" style="padding-top:12px;">
+          ${rec.unloading.length===0?'<div style="color:var(--text-m);font-size:13px;text-align:center;padding:12px;">미배정</div>':
+            sortedAll.filter(c=>rec.unloading.includes(c.id)).map(c=>{const gi=sortedAll.findIndex(x=>x.id===c.id);return`
+              <div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);">
+                <div class="avatar" style="background:${color(gi)}">${initial(c.name)}</div>
+                <span style="font-weight:600;font-size:13px;">${c.name}</span>
+                <span class="wt-badge wt-unloading" style="margin-left:auto;">${lbl.unloading}</span>
+              </div>`;}).join('')}
+        </div>
+      </div>
+    </div>
+    ${unassigned.length>0?`<div class="card" style="margin-bottom:18px;"><div class="card-header"><div class="card-title" style="color:var(--text-m);">미배정 (${unassigned.length}명)</div></div><div class="card-body" style="display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;">${unassigned.map(c=>`<span class="badge badge-gray">${c.name}</span>`).join('')}</div></div>`:''}
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-header"><div class="card-title">전체 투어 상하차 집계</div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="text-align:center;width:36px;">번호</th><th>크루</th><th style="text-align:center;">상차</th><th style="text-align:center;">하차</th>
+            ${TOUR.map(t=>`<th style="text-align:center;min-width:44px;font-size:10px;">${t.city}<br>${t.week}주</th>`).join('')}
+          </tr></thead>
+          <tbody>
+            ${crewOnly.map((c,ci)=>{
+              const t=totals[c.id];
+              const weekCells=TOUR.map(s2=>{
+                const r=allRecs.find(x=>x.weekStart===s2.start)||{loading:[],unloading:[]};
+                if(r.loading.includes(c.id))return`<td style="text-align:center;"><span class="wt-badge wt-loading" style="font-size:10px;">상</span></td>`;
+                if(r.unloading.includes(c.id))return`<td style="text-align:center;"><span class="wt-badge wt-unloading" style="font-size:10px;">하</span></td>`;
+                return`<td style="text-align:center;color:var(--text-m);font-size:11px;">오프</td>`;
+              }).join('');
+              return`<tr>
+                <td style="text-align:center;font-weight:700;color:var(--text-m);">${ci+1}</td>
+                <td><div style="display:flex;align-items:center;gap:6px;"><div class="avatar" style="background:${color(ci)}">${initial(c.name)}</div><span style="font-weight:600;">${c.name}</span></div></td>
+                <td style="text-align:center;"><span class="wt-badge wt-loading">${t.loading}회</span></td>
+                <td style="text-align:center;"><span class="wt-badge wt-unloading">${t.unloading}회</span></td>
+                ${weekCells}
+              </tr>`;}).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🚐 차량 배정 — ${stop.city} ${stop.week}주차</div>
+        </div>
+        ${isFirstStop?`<button class="btn btn-sm btn-primary" onclick="requireAuth(()=>addVehicleModal())">+ 차량 추가</button>`:''}
+      </div>
+      <div class="card-body" style="padding-top:12px;">
+        ${vehDefs.length===0?'<div style="text-align:center;padding:20px;color:var(--text-m);font-size:13px;">등록된 차량 없음 (의정부 탭에서 추가)</div>':
+          vehDefs.map((v,vi)=>{const members=vehMembers[vi]||[];const cnt=members.filter(id=>allCrew.find(x=>x.id===id)).length;return`
+            <div style="background:var(--bg);border-radius:10px;padding:14px 16px;margin-bottom:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                <div style="font-size:14px;font-weight:700;">${CAR_EMOJIS[vi%CAR_EMOJIS.length]} ${v.name||'차량 '+(vi+1)}<span style="font-size:12px;font-weight:400;color:var(--text-m);margin-left:5px;">(${cnt}명)</span></div>
+                <div style="display:flex;gap:5px;">
+                  <button class="btn btn-sm btn-secondary" onclick="requireAuth(()=>editVehMembersModal(${ludStopIdx},${vi}))">탑승자 편집</button>
+                  ${isFirstStop?`<button class="btn btn-sm btn-secondary" onclick="requireAuth(()=>renameVehicleModal(${vi}))">이름</button>
+                  <button class="btn btn-sm btn-danger" onclick="requireAuth(()=>deleteVehicle(${vi}))">삭제</button>`:''}
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                ${members.length===0?'<div style="font-size:12px;color:var(--text-m);text-align:center;padding:8px;">탑승자 미배정</div>':
+                  members.map((mid,mi)=>{const mc=allCrew.find(x=>x.id===mid);if(!mc)return'';return`
+                    <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);">
+                      <span style="font-size:11px;color:var(--text-m);min-width:16px;text-align:right;">${mi+1}</span>
+                      <span style="${mi===0?'font-weight:700;':'font-weight:500;'}font-size:13px;">${mc.name}</span>
+                      ${mi===0?'<span style="font-size:10px;background:#FEF3C7;color:#92400E;padding:1px 5px;border-radius:4px;font-weight:700;">운전자</span>':''}
+                    </div>`;}).join('')}
+              </div>
+            </div>`;}).join('')}
+      </div>
+    </div>`;
+}
+
+function editLud(type,stopIdx){
+  const {employees,crewOnly}=getSortedCrew(load(K.crew));
+  const crew=[...employees,...crewOnly]; const t=TOUR[stopIdx];
+  const allRecs=load(K.ludrot);
+  const rec=allRecs.find(r=>r.weekStart===t.start)||{weekStart:t.start,loading:[],unloading:[]};
+  const otherType=type==='loading'?'unloading':'loading';
+  const typeLabel=type==='loading'?'상차':'하차';
+  modal(`
+    <div class="modal-header"><div class="modal-title">${t.city} ${t.week}주차 · ${typeLabel} 편집</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      ${crew.map(c=>{
+        const checked=rec[type].includes(c.id); const inOther=rec[otherType].includes(c.id);
+        return`<div style="display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--border);">
+          <input type="checkbox" id="lud-${c.id}" ${checked?'checked':''} ${inOther?'disabled':''}>
+          <div class="avatar" style="background:${color(crew.indexOf(c))};width:26px;height:26px;font-size:10px;">${initial(c.name)}</div>
+          <span style="font-weight:600;font-size:13px;${inOther?'color:var(--text-m);':''}">${c.name}</span>
+          ${inOther?`<span class="badge badge-gray" style="margin-left:auto;">${type==='loading'?'하차':'상차'} 배정됨</span>`:''}
+        </div>`;}).join('')}
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal()">취소</button><button class="btn btn-primary" onclick="saveLud('${type}',${stopIdx})">저장</button></div>`);
+}
+
+function saveLud(type,stopIdx){
+  const allCrew=load(K.crew); const t=TOUR[stopIdx];
+  const selected=allCrew.filter(c=>{const cb=document.getElementById('lud-'+c.id);return cb&&cb.checked&&!cb.disabled;}).map(c=>c.id);
+  let recs=load(K.ludrot);
+  const defLoadDate=t.start;
+  const defUnloadDate=stopIdx<TOUR.length-1?TOUR[stopIdx+1].start:t.end;
+  const ex=recs.find(r=>r.weekStart===t.start);
+  if(ex)recs=recs.map(r=>r.weekStart===t.start?{...r,[type]:selected}:r);
+  else recs.push({weekStart:t.start,loading:type==='loading'?selected:[],unloading:type==='unloading'?selected:[],loadingDate:defLoadDate,unloadingDate:defUnloadDate});
+  save(K.ludrot,recs);
+  closeModal();renderLoadRot();showToast('✅ 저장됨');
+}
+
+function saveLudDate(type,stopIdx,date){
+  const t=TOUR[stopIdx];
+  const defLoadDate=t.start;
+  const defUnloadDate=stopIdx<TOUR.length-1?TOUR[stopIdx+1].start:t.end;
+  let recs=load(K.ludrot);
+  const ex=recs.find(r=>r.weekStart===t.start);
+  if(ex)recs=recs.map(r=>r.weekStart===t.start?{...r,[type==='loading'?'loadingDate':'unloadingDate']:date}:r);
+  else recs.push({weekStart:t.start,loading:[],unloading:[],loadingDate:defLoadDate,unloadingDate:defUnloadDate,[type==='loading'?'loadingDate':'unloadingDate']:date});
+  save(K.ludrot,recs);
+  renderLoadRot();showToast('✅ 날짜 변경됨');
+}
+
+// ── 차량 배정 ────────────────────────────────────────────────
+// 구조: {defs:[{name},...], members:{[weekStart]:[[empId,...],...]}}
+// defs = 전 도시 공통 차량 이름 (의정부에서만 관리)
+// members = 도시별 탑승자 (도시마다 독립 편집)
+function getVehData(){ return loadObj(K.veh,{defs:[],members:{}}); }
+function saveVehData(d){ saveObj(K.veh,d); scheduleCloudPush(); }
+function getVehDefs(){ return getVehData().defs||[]; }
+function getVehMembers(weekStart){ return (getVehData().members||{})[weekStart]||[]; }
+
+// 차량 추가 (의정부에서만)
+function addVehicleModal(){
+  const allCrew=load(K.crew);
+  const defs=getVehDefs();
+  const vi=defs.length;
+  modal(`
+    <div class="modal-header"><div class="modal-title">${CAR_EMOJIS[vi%CAR_EMOJIS.length]} 차량 추가</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">차량 이름</label><input class="form-control" id="veh-name" placeholder="예) 스타리아 1호차"></div>
+      <div class="form-group"><label class="form-label">탑승 명단 <span style="font-size:11px;color:var(--text-m);">(첫 번째 = 운전자)</span></label>
+        <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px;max-height:260px;overflow-y:auto;">
+          ${allCrew.map(c=>`<label style="display:flex;align-items:center;gap:8px;padding:6px;border-radius:6px;cursor:pointer;">
+            <input type="checkbox" class="veh-chk" value="${c.id}">
+            <span style="font-size:13px;font-weight:600;">${c.name}</span>
+          </label>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal()">취소</button><button class="btn btn-primary" onclick="saveNewVehicle()">추가</button></div>`);
+}
+
+function saveNewVehicle(){
+  const name=document.getElementById('veh-name').value.trim()||'차량';
+  const members=[...document.querySelectorAll('.veh-chk:checked')].map(el=>el.value);
+  const d=getVehData();
+  d.defs=[...(d.defs||[]),{name}];
+  const firstKey=TOUR[0].start;
+  if(!d.members)d.members={};
+  if(!d.members[firstKey])d.members[firstKey]=[];
+  // 모든 도시에 빈 자리 추가
+  TOUR.forEach(t=>{if(!d.members[t.start])d.members[t.start]=[];d.members[t.start].push([]);});
+  d.members[firstKey][d.defs.length-1]=members;
+  saveVehData(d);closeModal();renderLoadRot();showToast('✅ 차량 추가됨');
+}
+
+// 차량 이름 변경 (의정부에서만)
+function renameVehicleModal(vehIdx){
+  const defs=getVehDefs();
+  const cur=defs[vehIdx]?.name||'';
+  modal(`
+    <div class="modal-header"><div class="modal-title">차량 이름 변경</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body"><div class="form-group"><label class="form-label">차량 이름</label><input class="form-control" id="veh-rename" value="${cur}"></div></div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal()">취소</button><button class="btn btn-primary" onclick="saveRenameVehicle(${vehIdx})">저장</button></div>`);
+}
+function saveRenameVehicle(vehIdx){
+  const name=document.getElementById('veh-rename').value.trim();
+  if(!name)return;
+  const d=getVehData();
+  if(d.defs&&d.defs[vehIdx])d.defs[vehIdx].name=name;
+  saveVehData(d);closeModal();renderLoadRot();showToast('✅ 이름 변경됨');
+}
+
+// 차량 삭제 (의정부에서만) — 전 도시에서 제거
+function deleteVehicle(vehIdx){
+  if(!confirm('이 차량을 모든 도시에서 삭제하시겠습니까?'))return;
+  const d=getVehData();
+  if(d.defs)d.defs.splice(vehIdx,1);
+  if(d.members)Object.keys(d.members).forEach(k=>{if(d.members[k])d.members[k].splice(vehIdx,1);});
+  saveVehData(d);renderLoadRot();showToast('✅ 차량 삭제됨');
+}
+
+// 탑승자 편집 (도시마다 독립)
+function editVehMembersModal(stopIdx,vehIdx){
+  const {employees,crewOnly}=getSortedCrew(load(K.crew));
+  const allCrew=[...employees,...crewOnly]; const stop=TOUR[stopIdx];
+  const d=getVehData();
+  const curMembers=(d.members&&d.members[stop.start]&&d.members[stop.start][vehIdx])||[];
+  // 같은 도시 다른 차에 이미 탑승한 사람
+  const otherAssigned=new Set((d.members&&d.members[stop.start]||[]).flatMap((ms,i)=>i===vehIdx?[]:ms||[]));
+  const defName=(d.defs&&d.defs[vehIdx]?.name)||('차량 '+(vehIdx+1));
+  modal(`
+    <div class="modal-header"><div class="modal-title">${CAR_EMOJIS[vehIdx%CAR_EMOJIS.length]} ${defName} — ${stop.city} 탑승자</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">탑승 순서 <span style="font-size:11px;color:var(--text-m);">(첫 번째 = 운전자, ▲▼로 순서 조정)</span></label>
+        <div id="veh-order-list" style="display:flex;flex-direction:column;gap:4px;margin-bottom:10px;">
+          ${curMembers.map((mid,i)=>{const mc=allCrew.find(x=>x.id===mid);if(!mc)return'';return`
+            <div style="display:flex;align-items:center;gap:6px;background:var(--bg);padding:5px 8px;border-radius:6px;" id="vor-${mid}">
+              <span style="font-size:12px;font-weight:700;min-width:14px;">${i+1}</span>
+              <span style="flex:1;font-size:13px;font-weight:${i===0?700:500};">${mc.name}${i===0?' <span style="font-size:10px;color:#92400E;">(운전자)</span>':''}</span>
+              <input type="hidden" class="vor-id" value="${mid}">
+              <button class="btn btn-sm btn-secondary" style="padding:1px 6px;" onclick="moveVehMember('${mid}',-1)">▲</button>
+              <button class="btn btn-sm btn-secondary" style="padding:1px 6px;" onclick="moveVehMember('${mid}',1)">▼</button>
+              <button class="btn btn-sm btn-danger" style="padding:1px 6px;" onclick="removeVehMember('${mid}')">✕</button>
+            </div>`;}).join('')}
+        </div>
+        <div style="max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:6px;">
+          ${allCrew.filter(c=>!curMembers.includes(c.id)).map(c=>{const dis=otherAssigned.has(c.id);return`<label style="display:flex;align-items:center;gap:8px;padding:5px;cursor:${dis?'default':'pointer'};opacity:${dis?0.4:1};">
+            <input type="checkbox" class="veh-add-chk" value="${c.id}" ${dis?'disabled':''}>
+            <span style="font-size:13px;">${c.name}</span>
+            ${dis?'<span style="font-size:10px;color:var(--text-m);margin-left:auto;">다른 차 탑승</span>':''}
+          </label>`;}).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal()">취소</button><button class="btn btn-primary" onclick="saveVehMembers(${stopIdx},${vehIdx})">저장</button></div>`);
+  window._vehEditOrder=[...curMembers];
+}
+
+function saveVehMembers(stopIdx,vehIdx){
+  const existing=window._vehEditOrder||[];
+  const added=[...document.querySelectorAll('.veh-add-chk:checked')].map(el=>el.value);
+  const members=[...existing,...added];
+  const d=getVehData(); const key=TOUR[stopIdx].start;
+  if(!d.members)d.members={};
+  if(!d.members[key])d.members[key]=Array(d.defs.length).fill([]);
+  // 이 차량에 배정된 인원을 다른 차량에서 자동 제거 (중복 방지)
+  d.members[key]=d.members[key].map((ms,i)=>i===vehIdx?(ms||[]):(ms||[]).filter(id=>!members.includes(id)));
+  d.members[key][vehIdx]=members;
+  saveVehData(d);closeModal();renderLoadRot();showToast('✅ 탑승자 저장됨');
+}
+
+function moveVehMember(mid,dir){
+  const ids=[...document.querySelectorAll('.vor-id')].map(el=>el.value);
+  const idx=ids.indexOf(mid); const ni=idx+dir;
+  if(ni<0||ni>=ids.length)return;
+  [ids[idx],ids[ni]]=[ids[ni],ids[idx]];
+  window._vehEditOrder=ids;
+  const allCrew=load(K.crew);
+  document.getElementById('veh-order-list').innerHTML=ids.map((id,i)=>{const mc=allCrew.find(x=>x.id===id);if(!mc)return'';return`
+    <div style="display:flex;align-items:center;gap:6px;background:var(--bg);padding:5px 8px;border-radius:6px;" id="vor-${id}">
+      <span style="font-size:12px;font-weight:700;min-width:14px;">${i+1}</span>
+      <span style="flex:1;font-size:13px;font-weight:${i===0?700:500};">${mc.name}${i===0?' <span style="font-size:10px;color:#92400E;">(운전자)</span>':''}</span>
+      <input type="hidden" class="vor-id" value="${id}">
+      <button class="btn btn-sm btn-secondary" style="padding:1px 6px;" onclick="moveVehMember('${id}',-1)">▲</button>
+      <button class="btn btn-sm btn-secondary" style="padding:1px 6px;" onclick="moveVehMember('${id}',1)">▼</button>
+      <button class="btn btn-sm btn-danger" style="padding:1px 6px;" onclick="removeVehMember('${id}')">✕</button>
+    </div>`;}).join('');
+}
+
+function removeVehMember(mid){
+  window._vehEditOrder=(window._vehEditOrder||[]).filter(x=>x!==mid);
+  document.getElementById('vor-'+mid)?.remove();
+  [...document.querySelectorAll('.vor-id')].forEach((el,i)=>{
+    const row=el.closest('div[id^="vor-"]');if(!row)return;
+    const ns=row.querySelectorAll('span');
+    if(ns[0])ns[0].textContent=i+1;
+    if(ns[1]){ns[1].style.fontWeight=i===0?'700':'500';ns[1].innerHTML=ns[1].textContent.replace(/\s*\(운전자\)/,'')+(i===0?' <span style="font-size:10px;color:#92400E;">(운전자)</span>':'');}
+  });
+}
+
+// ── 구역 배정 ────────────────────────────────────────────────
+let zoneStopIdx=0;
+const ZBGS={upstage:'#F5F3FF',downstage:'#ECFEFF',lift:'#FEF2F2',none:'#F1F5F9'};
+const ZCOLS={upstage:'#7C3AED',downstage:'#0E7490',lift:'#B91C1C',none:'#64748B'};
+function renderZones(){
+  const {employees,crewOnly}=getSortedCrew(load(K.crew));
+  const FIXED_ZONE_EMP=['정세민','박성현','주영광'];
+  const zoneEmployees=employees.filter(e=>!FIXED_ZONE_EMP.includes(e.name));
+  const crew=[...zoneEmployees,...crewOnly];
+  const empBoundary=zoneEmployees.length;
+  const allZones=load(K.zones);
+  const stop=TOUR[zoneStopIdx]; const zoneDays=getZoneDays(stop);
+  const wnotices=loadObj(K.wnotice,{});
+  const wnoticeRaw=wnotices[stop.week];
+  const wnoticeData=(wnoticeRaw&&typeof wnoticeRaw==='object')?wnoticeRaw:{upstage:'',downstage:'',lift:''};
+
+  // 구역별 요약 (4열 그리드)
+  function zoneSummaryHTML(zd){
+    const byZone={upstage:[],downstage:[],lift:[],none:[]};
+    crew.forEach(c=>{const z=zd.assignments[c.id]||'none';byZone[z].push(c.name);});
+    return`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 14px;background:#F8FAFC;border-radius:8px;margin-bottom:10px;border:1px solid var(--border);">
+      ${Object.entries(ZONES).map(([k,v])=>`
+        <div>
+          <div class="zone-badge ${v.cls}" style="margin-bottom:5px;display:flex;justify-content:center;cursor:default;">${v.fullLabel||v.label}</div>
+          <div style="font-size:11px;color:#374151;text-align:center;line-height:1.6;">${byZone[k].length===0?'<span style="color:var(--text-m);">—</span>':byZone[k].join('<br>')}</div>
+          <div style="font-size:10px;color:var(--text-m);text-align:center;margin-top:2px;">${byZone[k].length>0?byZone[k].length+'명':''}</div>
+        </div>`).join('')}
+    </div>`;
+  }
+
+  document.getElementById('app').innerHTML=`
+    <div class="page-header">
+      <div><div class="page-title">구역 배정</div><div class="page-sub">리허설·공연일 구역 배정 (관리자 인증 필요 · 셀 클릭으로 즉시 변경)</div></div>
+    </div>
+    <div class="city-tabs">
+      ${TOUR.map((t,i)=>`<div class="city-tab ${i===zoneStopIdx?'active':''}" onclick="zoneStopIdx=${i};renderZones()">
+        <div>${t.city}</div><div class="city-tab-sub">${t.week}주차</div>
+      </div>`).join('')}
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 22px;margin-bottom:18px;">
+      <div style="font-size:17px;font-weight:700;margin-bottom:10px;">${stop.city} <span style="color:var(--text-m);font-size:13px;font-weight:400;">${stop.week}주차</span></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">${getCityInfoChips(stop)}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      ${zoneDays.length===0?'<div class="empty"><div class="empty-icon">🎭</div><div>배정 날짜 없음</div></div>':
+        zoneDays.map(({date,type,showIdx})=>{
+          const zd=allZones.find(z=>z.date===date)||{date,assignments:{},memo:''};
+          let typeLabel='';
+          if(type==='rehearsal') typeLabel='<span class="day-type-rehearsal">🎬 Rehearsal</span>';
+          else if(showIdx===0) typeLabel='<span class="day-type-perf">🎭 1st Show</span>';
+          else if(showIdx===1) typeLabel='<span class="day-type-perf2">🎭 2nd Show</span>';
+          else typeLabel=`<span class="day-type-perf">${showIdx+1}th Show</span>`;
+          return`<div class="card">
+            <div class="card-header" style="padding-bottom:12px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span style="font-size:15px;font-weight:700;">${fmtDotDay(date)}</span>
+                ${typeLabel}
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input class="form-control" id="memo-${date}" value="${zd.memo||''}" placeholder="메모..." style="width:160px;font-size:12px;padding:4px 8px;">
+                <button class="btn btn-sm btn-secondary" onclick="requireAuth(()=>saveZoneMemo('${date}'))">메모저장</button>
+              </div>
+            </div>
+            <div class="card-body" style="padding-top:0;">
+              ${zoneSummaryHTML(zd)}
+              <div class="table-wrap">
+                <table class="zone-assign-table">
+                  <thead>
+                    <tr style="border-bottom:2px solid var(--border);">
+                      <th style="text-align:center;width:32px;color:var(--text-m);font-size:11px;font-weight:600;">#</th>
+                      <th style="text-align:left;color:var(--text-s);font-size:12px;">이름</th>
+                      ${Object.entries(ZONES).map(([k,v])=>`<th style="text-align:center;width:80px;"><span class="zone-badge ${v.cls}" style="cursor:default;font-size:11px;">${v.label}</span></th>`).join('')}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${crew.map((c,i)=>{
+                      const zone=zd.assignments[c.id]||'none';
+                      const sep=(i===empBoundary&&empBoundary>0)?`<tr><td colspan="${2+Object.keys(ZONES).length}" style="padding:0;"><div style="height:3px;background:linear-gradient(90deg,#6366F1,#10B981);margin:2px 0;"></div></td></tr>`:'';
+                      return`${sep}<tr style="border-bottom:1px solid var(--border);">
+                        <td style="text-align:center;font-size:11px;color:var(--text-m);">${i+1}</td>
+                        <td style="font-weight:600;font-size:13px;">${c.name}</td>
+                        ${Object.entries(ZONES).map(([k,v])=>`<td class="zc" style="background:${zone===k?ZBGS[k]:''};" onclick="requireAuth(()=>setZoneForStop('${c.id}','${date}','${k}'))">${zone===k?`<span style="color:${ZCOLS[k]};font-weight:800;font-size:15px;">✓</span>`:''}</td>`).join('')}
+                      </tr>`;}).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>`;}).join('')}
+      <div class="card" style="border:2px solid #FCD34D;">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:16px;">📦</span>
+            <div class="card-title" style="font-size:14px;color:#92400E;">철수 관련 공지 — ${stop.city} ${stop.week}주차</div>
+          </div>
+          <button class="btn btn-sm btn-warning" onclick="requireAuth(()=>saveWithdrawalNotice(${zoneStopIdx}))">저장</button>
+        </div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+            <div>
+              <div style="font-size:12px;font-weight:700;color:#7C3AED;margin-bottom:5px;">📦 상수 (정세민)</div>
+              <textarea class="form-control" id="wnotice-upstage-${stop.week}" placeholder="상수 철수 공지..." style="resize:none;overflow:hidden;min-height:100px;" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'">${wnoticeData.upstage||''}</textarea>
+            </div>
+            <div>
+              <div style="font-size:12px;font-weight:700;color:#0E7490;margin-bottom:5px;">📦 하수 (박성현)</div>
+              <textarea class="form-control" id="wnotice-downstage-${stop.week}" placeholder="하수 철수 공지..." style="resize:none;overflow:hidden;min-height:100px;" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'">${wnoticeData.downstage||''}</textarea>
+            </div>
+            <div>
+              <div style="font-size:12px;font-weight:700;color:#B91C1C;margin-bottom:5px;">🛗 리프트 (주영광)</div>
+              <textarea class="form-control" id="wnotice-lift-${stop.week}" placeholder="리프트 철수 공지..." style="resize:none;overflow:hidden;min-height:100px;" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'">${wnoticeData.lift||''}</textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  document.querySelectorAll('[id^="wnotice-"]').forEach(ta=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';});
+}
+
+function setZoneForStop(empId,date,zone){
+  let zones=load(K.zones);
+  const ex=zones.find(z=>z.date===date);
+  if(ex)zones=zones.map(z=>z.date===date?{...z,assignments:{...z.assignments,[empId]:zone}}:z);
+  else zones.push({date,assignments:{[empId]:zone},memo:''});
+  save(K.zones,zones);renderZones();
+}
+
+function saveZoneMemo(date){
+  const memo=document.getElementById('memo-'+date)?.value||'';
+  let zones=load(K.zones);
+  const ex=zones.find(z=>z.date===date);
+  if(ex)zones=zones.map(z=>z.date===date?{...z,memo}:z);
+  else zones.push({date,assignments:{},memo});
+  save(K.zones,zones);showToast('✅ 메모 저장됨');
+}
+
+function saveWithdrawalNotice(stopIdx){
+  const stop=TOUR[stopIdx];
+  const wnotices=loadObj(K.wnotice,{});
+  wnotices[stop.week]={
+    upstage:document.getElementById('wnotice-upstage-'+stop.week)?.value||'',
+    downstage:document.getElementById('wnotice-downstage-'+stop.week)?.value||'',
+    lift:document.getElementById('wnotice-lift-'+stop.week)?.value||''
+  };
+  saveObj(K.wnotice,wnotices);
+  showToast('✅ 철수 공지 저장됨');
+}
+
+// ── 근무 현황 ────────────────────────────────────────────────
+function renderOverview(){
+  const allCrew=load(K.crew), cfg=getSettings();
+  // 직원은 급여 현황에서 제외, 크루만 표시
+  const {crewOnly}=getSortedCrew(allCrew);
+  const crew=crewOnly;
+  const allDates=getTourAllDates();
+  const unlocked=isUnlocked();
+  document.getElementById('app').innerHTML=`
+    <div class="page-header">
+      <div><div class="page-title">총 근무 현황</div><div class="page-sub">9주 투어 전체 근무 통계 · 급여 정보는 관리자 인증 필요</div></div>
+      ${!unlocked?`<button class="btn" style="background:#D97706;color:#fff;font-weight:700;" onclick="unlockForOverview()">🔓 급여 정보 열람</button>`:''}
+    </div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header"><div class="card-title">크루별 근무 유형 합계</div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="text-align:center;min-width:32px;">#</th><th>크루</th><th style="text-align:center;">풀타임</th><th style="text-align:center;">하프타임</th><th style="text-align:center;">상차</th><th style="text-align:center;">하차</th><th style="text-align:center;">휴무</th><th style="text-align:center;background:#EEF2FF;">총 근무일</th></tr></thead>
+          <tbody>
+            ${crew.map((c,ri)=>{
+              const ct=countByType(c.id,allDates); const total=ct.fulltime+ct.halftime+ct.loading+ct.unloading;
+              return`<tr>
+                <td style="text-align:center;font-size:12px;color:var(--text-m);font-weight:700;">${ri+1}</td>
+                <td><div style="display:flex;align-items:center;gap:7px;"><div class="avatar" style="background:${color(ri)}">${initial(c.name)}</div><span style="font-weight:600;">${c.name}</span></div></td>
+                <td style="text-align:center;"><span class="wt-badge wt-fulltime">${ct.fulltime}</span></td>
+                <td style="text-align:center;"><span class="wt-badge wt-halftime">${ct.halftime}</span></td>
+                <td style="text-align:center;"><span class="wt-badge wt-loading">${ct.loading}</span></td>
+                <td style="text-align:center;"><span class="wt-badge wt-unloading">${ct.unloading}</span></td>
+                <td style="text-align:center;color:var(--text-m);">${ct.dayoff}</td>
+                <td style="text-align:center;font-weight:700;font-size:15px;color:var(--primary);background:#EEF2FF;">${total}일</td>
+              </tr>`;}).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header"><div class="card-title">도시별 근무일 수</div></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="text-align:center;min-width:32px;">#</th>
+              <th>크루</th>
+              ${TOUR.map(t=>`<th style="text-align:center;min-width:50px;">${t.city}<br><span style="font-weight:400;font-size:10px;">${t.week}주</span></th>`).join('')}
+              <th style="text-align:center;background:#EEF2FF;">합계</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${crew.map((c,ri)=>{
+              const stopCounts=TOUR.map(t=>countWorkDays(c.id,getCityDates(t)));
+              const total=stopCounts.reduce((a,b)=>a+b,0);
+              return`<tr>
+                <td style="text-align:center;font-size:12px;color:var(--text-m);font-weight:700;">${ri+1}</td>
+                <td><div style="display:flex;align-items:center;gap:6px;"><div class="avatar" style="background:${color(ri)};width:24px;height:24px;font-size:10px;">${initial(c.name)}</div><span style="font-weight:600;">${c.name}</span></div></td>
+                ${stopCounts.map(n=>`<td style="text-align:center;font-weight:600;color:${n===0?'var(--text-m)':'var(--text)'};">${n}</td>`).join('')}
+                <td style="text-align:center;font-weight:700;color:var(--primary);background:#EEF2FF;">${total}</td>
+              </tr>`;}).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">급여 현황</div>
+          <div style="font-size:11px;color:var(--text-m);margin-top:2px;">세후 = 세전 × 96.7% · 세전 금액은 관리자가 직접 수정 가능</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th style="text-align:center;min-width:32px;">#</th>
+            <th>크루</th>
+            <th>계좌번호</th>
+            <th style="text-align:center;">세전</th>
+            <th style="text-align:center;">세후 (×96.7%)</th>
+            ${unlocked?'<th style="text-align:center;">수정</th>':''}
+          </tr></thead>
+          <tbody>
+            ${crew.length===0?`<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-m);">크루 없음</td></tr>`:
+              crew.map((c,ri)=>{
+                const pretax=getPayAmount(c.id);
+                const aftertax=Math.round(pretax*0.967);
+                return`<tr>
+                  <td style="text-align:center;font-size:12px;color:var(--text-m);font-weight:700;">${ri+1}</td>
+                  <td><div style="display:flex;align-items:center;gap:7px;"><div class="avatar" style="background:${color(ri)}">${initial(c.name)}</div><span style="font-weight:600;">${c.name}</span></div></td>
+                  <td>${sensitiveHTML(c.bank)}</td>
+                  <td style="text-align:center;">${sensitiveAmount(pretax)}</td>
+                  <td style="text-align:center;">${sensitiveAmount(aftertax)}</td>
+                  ${unlocked?`<td style="text-align:center;"><button class="btn btn-sm btn-secondary" onclick="editPayModal('${c.id}','${c.name}',${pretax})">✎ 수정</button></td>`:''}
+                </tr>`;}).join('')}
+          </tbody>
+        </table>
+      </div>
+      ${!unlocked?`<div style="padding:12px 20px;font-size:12px;color:var(--text-m);border-top:1px solid var(--border);">🔒 세전·세후 금액은 잠금 해제 시 표시됩니다.</div>`:''}
+    </div>`;
+}
+
+function unlockForOverview(){
+  requireAuth(()=>renderOverview());
+}
+
+function editPayModal(empId, name, current){
+  modal(`
+    <div class="modal-header"><div class="modal-title">${name} 세전 급여 수정</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div style="font-size:12px;color:var(--text-s);margin-bottom:10px;">기본 급여에서 근무일 차이 등으로 차감이 필요한 경우 직접 입력하세요.</div>
+      <div class="form-group">
+        <label class="form-label">세전 지급액 (원)</label>
+        <input class="form-control" type="number" id="pay-input" value="${current}" step="10000">
+        <div style="font-size:11px;color:var(--text-m);margin-top:5px;">기본 급여: ${fmtW(getSettings().budget)} · 세후 자동 계산됨 (×96.7%)</div>
+      </div>
+      <div style="background:var(--bg);border-radius:8px;padding:10px 14px;font-size:13px;">
+        세후 예상: <strong id="pay-preview">${fmtW(Math.round(current*0.967))}</strong>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+      <button class="btn btn-warning btn-sm" onclick="setPayAmount('${empId}',${getSettings().budget});closeModal();renderOverview();showToast('기본값으로 초기화됨')">기본값으로</button>
+      <button class="btn btn-primary" onclick="savePay('${empId}')">저장</button>
+    </div>`);
+  // 실시간 세후 미리보기
+  setTimeout(()=>{
+    const inp=document.getElementById('pay-input');
+    const prev=document.getElementById('pay-preview');
+    if(inp&&prev){inp.addEventListener('input',()=>{const v=parseInt(inp.value)||0;prev.textContent=fmtW(Math.round(v*0.967));});}
+  },0);
+}
+
+function savePay(empId){
+  const v=parseInt(document.getElementById('pay-input').value);
+  if(isNaN(v)||v<0){alert('올바른 금액을 입력해주세요.');return;}
+  setPayAmount(empId,v);closeModal();renderOverview();showToast('✅ 급여 저장됨');
+}
+
+// ── 공지사항 ─────────────────────────────────────────────────
+function renderNotices(){
+  const allNots=load(K.not);
+  const noticeItemHTML=n=>`<div class="notice-item">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+      <div style="flex:1;">
+        ${n.pinned?'<span style="color:#EF4444;font-size:10px;font-weight:700;">📌 공지&nbsp;</span>':''}
+        <span style="font-size:14px;font-weight:600;">${n.title}</span>
+        <div style="font-size:13px;color:var(--text-s);margin-top:5px;line-height:1.6;">${n.content}</div>
+        <div style="font-size:11px;color:var(--text-m);margin-top:5px;">${n.date} · ${n.author}</div>
+      </div>
+      <div style="display:flex;gap:4px;flex-shrink:0;">
+        <button class="btn btn-sm btn-secondary" onclick="requireAuth(()=>togglePin('${n.id}'))">${n.pinned?'고정해제':'📌'}</button>
+        <button class="btn btn-sm btn-secondary" onclick="requireAuth(()=>noticeModal('${n.id}'))">수정</button>
+        <button class="btn btn-sm btn-danger" onclick="requireAuth(()=>delNotice('${n.id}'))">삭제</button>
+      </div>
+    </div>
+  </div>`;
+  const grouped={};
+  NOTICE_CATS.forEach(c=>{grouped[c]=[];});
+  allNots.forEach(n=>{const c=NOTICE_CATS.includes(n.category)?n.category:'기타';grouped[c].push(n);});
+  NOTICE_CATS.forEach(c=>{grouped[c].sort((a,b)=>{if(a.pinned&&!b.pinned)return-1;if(!a.pinned&&b.pinned)return 1;return b.date.localeCompare(a.date);});});
+  const catColors={'중요':'#EF4444','기타':'#6B7280'};
+  const catIcon={'중요':'🔴','기타':'📋'};
+  const sections=NOTICE_CATS.filter(c=>grouped[c].length>0).map(c=>{
+    const isCityRaw=TOUR.find(t=>t.city===c);
+    const headerBg=isCityRaw?'#EFF6FF':c==='중요'?'#FEF2F2':'#F8FAFC';
+    const headerColor=isCityRaw?'#1D4ED8':catColors[c]||'#374151';
+    const icon=isCityRaw?'📍':(catIcon[c]||'📋');
+    return`<div style="margin-bottom:18px;">
+      <div style="padding:8px 14px;background:${headerBg};border-left:3px solid ${headerColor};border-radius:4px;margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+        <span style="font-size:13px;">${icon}</span>
+        <span style="font-size:13px;font-weight:700;color:${headerColor};">${c}</span>
+        <span style="font-size:11px;color:var(--text-m);">(${grouped[c].length}건)</span>
+      </div>
+      <div class="card" style="padding:0;">${grouped[c].map(noticeItemHTML).join('')}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('app').innerHTML=`
+    <div class="page-header">
+      <div><div class="page-title">공지사항</div><div class="page-sub">총 ${allNots.length}건 · 카테고리별 정렬</div></div>
+      <button class="btn btn-primary" onclick="requireAuth(()=>noticeModal())">+ 공지 작성</button>
+    </div>
+    ${allNots.length===0?`<div class="card"><div class="empty"><div class="empty-icon">📢</div><div class="empty-title">공지 없음</div></div></div>`:sections}`;
+}
+
+function noticeModal(id=null){
+  const nots=load(K.not), n=id?nots.find(x=>x.id===id):null;
+  const curCat=n?.category||'기타';
+  modal(`
+    <div class="modal-header"><div class="modal-title">${n?'공지 수정':'공지 작성'}</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">제목 *</label><input class="form-control" id="no-t" value="${n?.title||''}" placeholder="공지 제목"></div>
+      <div class="form-group"><label class="form-label">내용</label><textarea class="form-control" id="no-c" rows="4">${n?.content||''}</textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">카테고리</label>
+          <select class="form-control" id="no-cat">
+            ${NOTICE_CATS.map(c=>`<option value="${c}" ${curCat===c?'selected':''}>${c}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">작성자</label><input class="form-control" id="no-a" value="${n?.author||'관리자'}"></div>
+      </div>
+      <div class="form-group" style="padding-bottom:2px;">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;"><input type="checkbox" id="no-p" ${n?.pinned?'checked':''}><span>상단 고정</span></label>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal()">취소</button><button class="btn btn-primary" onclick="saveNotice('${id||''}')">저장</button></div>`);
+}
+
+function saveNotice(id){
+  const title=document.getElementById('no-t').value.trim();
+  if(!title){alert('제목을 입력해주세요.');return;}
+  const nots=load(K.not);
+  const data={title,content:document.getElementById('no-c').value.trim(),author:document.getElementById('no-a').value.trim()||'관리자',pinned:document.getElementById('no-p').checked,date:fmtD(new Date()),category:document.getElementById('no-cat').value||'기타'};
+  if(id){const i=nots.findIndex(n=>n.id===id);if(i>=0)nots[i]={...nots[i],...data};}
+  else nots.push({id:uid('not'),...data});
+  save(K.not,nots);closeModal();renderNotices();updateNoticeBadge();showToast('✅ 저장됨');
+}
+function delNotice(id){if(!confirm('삭제?'))return;save(K.not,load(K.not).filter(n=>n.id!==id));renderNotices();updateNoticeBadge();}
+function togglePin(id){save(K.not,load(K.not).map(n=>n.id===id?{...n,pinned:!n.pinned}:n));renderNotices();updateNoticeBadge();}
+function updateNoticeBadge(){const cnt=load(K.not).filter(n=>n.pinned).length;const b=document.getElementById('notice-badge');if(b){b.textContent=cnt;b.style.display=cnt>0?'':'none';}}
+
+// ── 설정 ─────────────────────────────────────────────────────
+function showSettings(){
+  requireAuth(_openSettingsModal);
+}
+function _openSettingsModal(){
+  const cfg=getSettings(); const cc=getCloudCfg();
+  const showToggle=(id)=>`<label style="display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer;user-select:none;color:var(--text-s);margin-top:6px;"><input type="checkbox" onchange="document.getElementById('${id}').type=this.checked?'text':'password'"> 비밀번호 보기</label>`;
+  modal(`
+    <div class="modal-header"><div class="modal-title">⚙️ 프로젝트 설정 (관리자)</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">기본 급여 — 1인당 세전 (원)</label>
+        <input class="form-control" type="number" id="cfg-budget" value="${cfg.budget}">
+        <div style="font-size:11px;color:var(--text-m);margin-top:4px;">근무 현황에서 개인별 금액을 따로 지정하지 않은 경우 이 금액이 사용됩니다.</div>
+      </div>
+      <hr class="divider">
+      <div style="background:#FEF2F2;border:1.5px solid #FECACA;border-radius:8px;padding:14px 16px;">
+        <div style="font-size:12px;font-weight:700;color:#B91C1C;margin-bottom:10px;">🔑 관리자 비밀번호 변경</div>
+        <div class="form-group" style="margin-bottom:4px;">
+          <label class="form-label">현재 비밀번호</label>
+          <input class="form-control" type="password" id="cfg-cur-pwd" placeholder="현재 비밀번호">
+          ${showToggle('cfg-cur-pwd')}
+        </div>
+        <div class="form-group" style="margin-bottom:4px;margin-top:8px;">
+          <label class="form-label">새 비밀번호</label>
+          <input class="form-control" type="password" id="cfg-new-pwd" placeholder="새 비밀번호">
+          ${showToggle('cfg-new-pwd')}
+        </div>
+        <div class="form-group" style="margin-bottom:4px;margin-top:8px;">
+          <label class="form-label">새 비밀번호 확인</label>
+          <input class="form-control" type="password" id="cfg-new-pwd2" placeholder="새 비밀번호 재입력">
+          ${showToggle('cfg-new-pwd2')}
+        </div>
+        <div class="form-group" style="margin-bottom:0;margin-top:8px;">
+          <label class="form-label" style="color:#B91C1C;">관리자 PIN <span style="font-weight:400;font-size:10px;color:#6B7280;">(비밀번호 변경 시 필수)</span></label>
+          <input class="form-control" type="password" id="cfg-admin-pin" placeholder="관리자 PIN 입력">
+          ${showToggle('cfg-admin-pin')}
+        </div>
+        <div style="font-size:11px;color:#6B7280;margin-top:8px;">변경하지 않으려면 비워두세요.</div>
+      </div>
+      <hr class="divider">
+      <div style="background:#EFF6FF;border:1.5px solid #BFDBFE;border-radius:8px;padding:14px 16px;">
+        <div style="font-size:12px;font-weight:700;color:#1D4ED8;margin-bottom:2px;">☁️ 클라우드 동기화</div>
+        <div style="font-size:11px;color:#3B82F6;margin-bottom:10px;">JSONBin.io 무료 서비스 이용 · 공유받은 사람도 동일한 Bin ID 입력 시 자동 갱신</div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;"><input type="checkbox" id="cloud-enabled" ${cc.enabled?'checked':''}> <span>자동 동기화 켜기</span></label>
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label">Bin ID</label>
+          <input class="form-control" id="cloud-bin-id" value="${cc.binId||''}" placeholder="예) 6869abcd1234...">
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label">API Key (쓰기 권한)</label>
+          <input class="form-control" type="password" id="cloud-api-key" value="${cc.apiKey||''}" placeholder="$2a$10$...">
+          ${showToggle('cloud-api-key')}
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">자동 갱신 주기 (초, 최소 30)</label>
+          <input class="form-control" type="number" id="cloud-interval" value="${cc.interval||60}" min="30">
+        </div>
+        <div style="font-size:11px;color:#6B7280;margin-top:8px;">
+          ① <a href="https://jsonbin.io" target="_blank" style="color:#3B82F6;">jsonbin.io</a> 무료 가입 → ② New Bin 생성 (내용 <code>{}</code>) → ③ Bin ID + API Key 복사 → ④ 여기 입력 후 저장<br>
+          공유받는 사람: Bin ID만 입력하면 읽기 가능 (Public Bin 설정 시 API Key 불필요)
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+      <button class="btn btn-primary" onclick="saveCfg()">저장</button>
+    </div>`,560);
+}
+
+const ADMIN_PIN='sxx010908';
+function saveCfg(){
+  const cfg=getSettings();
+  const budget=parseInt(document.getElementById('cfg-budget').value)||6500000;
+  const curPwd=document.getElementById('cfg-cur-pwd').value;
+  const newPwd=document.getElementById('cfg-new-pwd').value;
+  const newPwd2=document.getElementById('cfg-new-pwd2').value;
+  const adminPin=document.getElementById('cfg-admin-pin')?.value||'';
+  let adminPwd=cfg.adminPwd||'park0908s';
+  if(newPwd||newPwd2||curPwd){
+    if(curPwd!==(cfg.adminPwd||'park0908s')){alert('현재 비밀번호가 틀렸습니다.');document.getElementById('cfg-cur-pwd').focus();return;}
+    if(!newPwd){alert('새 비밀번호를 입력해주세요.');return;}
+    if(newPwd!==newPwd2){alert('새 비밀번호가 일치하지 않습니다.');return;}
+    if(adminPin!==ADMIN_PIN){alert('관리자 PIN이 틀렸습니다.');document.getElementById('cfg-admin-pin').focus();return;}
+    adminPwd=newPwd;
+  }
+  saveObj(K.cfg,{...cfg,budget,adminPwd});
+  // 클라우드 설정 저장
+  const cloudEnabled=document.getElementById('cloud-enabled')?.checked||false;
+  const cloudBinId=(document.getElementById('cloud-bin-id')?.value||'').trim();
+  const cloudApiKey=(document.getElementById('cloud-api-key')?.value||'').trim();
+  const cloudInterval=Math.max(30,parseInt(document.getElementById('cloud-interval')?.value)||60);
+  saveObj(K.cloud,{enabled:cloudEnabled,binId:cloudBinId,apiKey:cloudApiKey,interval:cloudInterval});
+  // 버튼 레이블 업데이트
+  updateSaveBarLabels();
+  closeModal();navigate(currentPage);showToast('✅ 설정 저장됨'+(adminPwd!==cfg.adminPwd?' · 비밀번호 변경됨':''));
+  if(cloudEnabled&&cloudBinId&&cloudApiKey){startCloudPoll();pushToCloud(true);}
+  else clearInterval(_pollTimer);
+}
+
+// ── 모달·공통 ─────────────────────────────────────────────────
+function modal(html,maxW=500){
+  document.getElementById('modal-root').innerHTML=`<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal" style="max-width:${maxW}px;">${html}</div></div>`;
+}
+function closeModal(){document.getElementById('modal-root').innerHTML='';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closePickerPopup();}});
+
+function showToast(msg,isErr=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.background=isErr?'#991B1B':'#1E293B';
+  t.classList.remove('hide');clearTimeout(t._t);
+  t._t=setTimeout(()=>t.classList.add('hide'),2800);
+}
+
+// ── 초기화 ───────────────────────────────────────────────────
+let _lastDate = '';
+function updateTopbarDate(){
+  const now=new Date();
+  document.getElementById('topbar-date').textContent=`${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 (${DAYS[now.getDay()]})`;
+}
+
+function updateSaveBarLabels(){
+  const cc=getCloudCfg();
+  const pushBtn=document.getElementById('cloud-push-btn');
+  const pullBtn=document.getElementById('cloud-pull-btn');
+  const statusEl=document.getElementById('cloud-status');
+  if(pushBtn)pushBtn.textContent=cc.enabled?'☁️ 업로드':'💾 저장';
+  if(pullBtn)pullBtn.textContent=cc.enabled?'⬇️ 최신 가져오기':'📂 불러오기';
+  if(statusEl)statusEl.style.display=cc.enabled?'':'none';
+}
+
+function init(){
+  if(!localStorage.getItem(K.cfg))saveObj(K.cfg,{adminPwd:'park0908s',budget:6500000,totalWeeks:9});
+  const _cfg=getSettings();if(_cfg.adminPwd==='0000')saveObj(K.cfg,{..._cfg,adminPwd:'park0908s'});
+  seedDemo();
+  updateNoticeBadge();
+  updateLockBtn();
+  updateTopbarDate();
+  updateSaveBarLabels();
+  markSaved();
+  const today=fmtD(new Date());
+  _lastDate=today;
+  const todayIdx=TOUR.findIndex(t=>today>=t.start&&today<=t.end);
+  if(todayIdx>=0)schCityIdx=todayIdx;
+  navigate('dashboard');
+  // 자정 넘기면 대시보드 갱신
+  setInterval(()=>{
+    updateTopbarDate();
+    const d=fmtD(new Date());
+    if(d!==_lastDate){_lastDate=d;if(currentPage==='dashboard')renderDashboard();}
+  }, 60000);
+  // 클라우드 자동 동기화 시작
+  const cc=getCloudCfg();
+  if(cc.enabled&&cc.binId){
+    pullFromCloud(true);   // 시작 시 최신 데이터 로드
+    startCloudPoll();      // 주기적 폴링
+  }
+}
+init();
+</script>
+</body>
+</html>
