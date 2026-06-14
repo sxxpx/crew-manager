@@ -439,7 +439,23 @@ function sensitiveAmount(value) {
 }
 
 // ── 클라우드 동기화 (JSONBin.io) ──────────────────────────────
-function getCloudCfg(){return loadObj(K.cloud,{enabled:false,binId:'',apiKey:'',interval:60});}
+const DEFAULT_CLOUD_CFG = {
+  enabled: true,
+  binId: '6a2e85b2da38895dfebe24cb',
+  apiKey: '$2a$10$r4hSjouW.hGdp2GSzTlNXuAxdZUP.mRGMfxBJf61f1MsoIjXOxo/q',
+  interval: 30
+};
+
+function getCloudCfg(){
+  const saved = loadObj(K.cloud, null);
+
+  if(!saved || !saved.binId || !saved.apiKey){
+    localStorage.setItem(K.cloud, JSON.stringify(DEFAULT_CLOUD_CFG));
+    return DEFAULT_CLOUD_CFG;
+  }
+
+  return saved;
+}
 
 function _buildSyncPayload(){
   return{version:5,syncedAt:new Date().toISOString(),
